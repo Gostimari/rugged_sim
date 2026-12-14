@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="OS1-128">
+  <xacro:property name="M_PI" value="3.1415926535897931" />
+  <!--
+    Ouster OS1-128  —  Mid-Range, 128-channel
+    Source: Ouster OS1 datasheet REV7 / FW3.1
+
+    Optical:
+      Vertical FOV  : 42.4° ± 1.0°  (+21.2° to -21.2°)
+      Horizontal FOV: 360°
+      Range (80% refl, 1024@10Hz): 170 m; (10% refl): 90 m
+      Range precision: ±0.5 cm – ±3 cm (1σ)
+      noise default  : 0.008 m  (conservative; datasheet min precision is ±0.5 cm)
+
+    Hardware: identical sensor body to OS0 — uses OS0 meshes and base/cap options.
+
+    IMU: InvenSense IAM-20680HT
+      imu_yaw_noise_stddev          — white noise std dev (rad/s)
+                                      IAM-20680HT ARW: 0.01 °/s/√Hz = 1.75e-4 rad/s/√Hz
+                                      at 100 Hz → 1.75e-3 rad/s; default 0.005 is conservative.
+                                      Ref: InvenSense IAM-20680HT datasheet DS-000536 rev1.0, Table 3.
+      imu_yaw_bias_stddev           — Gauss-Markov dynamic bias std dev (rad/s).
+                                      IAM-20680HT in-run bias instability ≈ 5 °/hr = 2.42e-5 rad/s.
+      imu_yaw_bias_correlation_time — Gauss-Markov time constant (s).
+                                      1000 s is conventional for MEMS gyroscopes.
+  -->
+  <xacro:include filename="$(find vl400_sim)/urdf/os0_base.xacro"/>
+
+  <!-- gz samples the CLOSED interval [min_angle, max_angle], so a full
+       360 deg sweep must end one step short of +pi; otherwise the -180 and
+       +180 columns coincide and the azimuth grid becomes 360/(samples-1)
+       (0.3519 deg) instead of 360/samples (0.3516 deg).
+       max_angle defaults to 'auto' = the half-open sweep; pass an explicit
+       value to override. -->
+  <xacro:macro name="OS1-128" params="*origin parent:=base_link name:=os_sensor
+      topic_points:=/ouster/points topic_imu:=/ouster/imu hz:=10 samples:=1024
+      min_range:=0.5 max_range:=90.0 noise:=0.008
+      min_angle:=-${M_PI} max_angle:=auto
+      lidar_link:=os_lidar imu_link:=os_imu
+      vfov_min:=-0.37006 vfov_max:=0.37006
+      imu_yaw_noise_stddev:=0.005 imu_yaw_bias_stddev:=0.0000242
+      imu_yaw_bias_correlation_time:=1000.0
+      base:=true cap:=halo">
+    <xacro:property name="max_angle_eff" value="${M_PI - 2.0 * M_PI / float(samples)
+        if str(max_angle) == 'auto' else float(max_angle)}"/>
+    <xacro:os0_sensor sensor_model="OS1-128" parent="${parent}" name="${name}"
+        topic_points="${topic_points}" topic_imu="${topic_imu}"
+        hz="${hz}" samples="${samples}"
+        min_range="${min_range}" max_range="${max_range}" noise="${noise}"
+        min_angle="${min_angle}" max_angle="${max_angle_eff}"
+        lidar_link="${lidar_link}" imu_link="${imu_link}"
+        vfov_min="${vfov_min}" vfov_max="${vfov_max}"
+        imu_yaw_noise_stddev="${imu_yaw_noise_stddev}"
+        imu_yaw_bias_stddev="${imu_yaw_bias_stddev}"
+        imu_yaw_bias_correlation_time="${imu_yaw_bias_correlation_time}"
+        base="${base}" cap="${cap}">
+      <xacro:insert_block name="origin"/>
+    </xacro:os0_sensor>
+  </xacro:macro>
+</robot>

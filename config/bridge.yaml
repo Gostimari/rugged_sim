@@ -90,6 +90,19 @@
   gz_type_name: "gz.msgs.PointCloudPacked"
   direction: GZ_TO_ROS
 
+# Ouster OS1-128 point cloud (native gz-sim sensor, urdf/os1_128.urdf.xacro)
+- gz_topic_name: "/ouster/points/points"
+  ros_topic_name: "/ouster/points"
+  gz_type_name: "gz.msgs.PointCloudPacked"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  direction: GZ_TO_ROS
+
+- gz_topic_name: "/ouster/imu"
+  ros_topic_name: "/ouster/imu"
+  gz_type_name: "gz.msgs.IMU"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  direction: GZ_TO_ROS
+
 # --- ZED2i stereo camera (native gz-sim sensors, urdf/zed2i_camera.xacro) ---
 # Each camera publishes its image on /zed2/<cam>/image (gz.msgs.Image) and
 # its intrinsics on /zed2/<cam>/camera_info (gz.msgs.CameraInfo). The depth

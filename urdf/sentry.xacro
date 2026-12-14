@@ -156,10 +156,16 @@
     </xacro:VLP-16> -->
 
     <!-- Livox HAP -->
-    <xacro:include filename="$(find vl400_sim)/urdf/livox_hap.xacro"/>
+    <!-- <xacro:include filename="$(find vl400_sim)/urdf/livox_hap.xacro"/>
     <xacro:livox_hap parent="sentry_link" name="livox_hap" topic="/livox_hap" ros_topic="/livox/lidar/pointcloud2" frame_id="livox_hap_link">
       <origin xyz="0.45 0.33 0.41" rpy="-1.5707 0 0"/>
-    </xacro:livox_hap>
+    </xacro:livox_hap> -->
+
+    <!-- Ouster OS1-128 -->
+    <xacro:include filename="$(find vl400_sim)/urdf/OS1-128.urdf.xacro"/>
+        <xacro:OS1-128 parent="sentry_link" name="os1_sensor" hz="10" samples="1024">
+        <origin xyz="0.45 0.75 0.41" rpy="0 0 0" />
+    </xacro:OS1-128>
 
     <!-- Zed 2i Camera -->
     <xacro:include filename="$(find vl400_sim)/urdf/zed2i_camera.xacro"/>
