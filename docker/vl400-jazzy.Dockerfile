@@ -60,7 +60,7 @@ RUN mkdir -p $ROS2_WS/src
 
 WORKDIR $ROS2_WS/src
 RUN git lfs install
-RUN git clone https://github.com/Gostimari/vl400_sim.git
+RUN git clone https://github.com/Gostimari/rugged_sim.git
 
 #Compile workspace
 WORKDIR $ROS2_WS

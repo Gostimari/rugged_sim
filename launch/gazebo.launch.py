@@ -20,7 +20,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
-    pkg_share = get_package_share_directory('vl400_sim')
+    pkg_share = get_package_share_directory('rugged_sim')
     xacro_file = os.path.join(pkg_share, 'urdf', 'vl400.xacro')
     bridge_file = os.path.join(pkg_share, 'config', 'bridge.yaml')
     default_world = os.path.join(pkg_share, 'worlds', 'forest_ground-50-medium.world')
@@ -38,7 +38,7 @@ def generate_launch_description():
     # lidar simulation plugin (liblivox_laser_simulation.so).
     os.environ['GZ_SIM_SYSTEM_PLUGIN_PATH'] = os.pathsep.join(
         [
-            os.path.join(get_package_prefix('vl400_sim'), 'lib'),
+            os.path.join(get_package_prefix('rugged_sim'), 'lib'),
             os.environ.get('GZ_SIM_SYSTEM_PLUGIN_PATH', ''),
         ]
     )
@@ -286,7 +286,7 @@ def generate_launch_description():
     fog_preset = OpaqueFunction(function=launch_fog)
 
     magnetometer = Node(
-        package='vl400_sim',
+        package='rugged_sim',
         executable='magnetometer_for_simulation.py',
         output='screen',
     )

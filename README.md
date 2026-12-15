@@ -1,4 +1,4 @@
-# vl400_sim (ROS 2)
+# rugged_sim (ROS 2)
 
 Gazebo simulation of the **VL400** tracked mulcher
 robot in a forest world. The robot is a skid-steer tracked
@@ -49,7 +49,7 @@ instead of the real meshes:
 ```bash
 sudo apt install git-lfs
 git lfs install          # once per user / per clone
-git clone git@github.com:Gostimari/vl400_sim.git   # then clone or pull
+git clone git@github.com:Gostimari/rugged_sim.git   # then clone or pull
 ```
 
 How to tell the pointers are there (the simulation does not launch):
@@ -106,17 +106,17 @@ sudo apt install \
 
 ```bash
 cd ~/ros2_ws
-colcon build --packages-select vl400_sim
+colcon build --packages-select rugged_sim
 source install/setup.bash
 ```
 
 
 ```bash
 # Full simulation (default world: forest_ground-100-easy)
-ros2 launch vl400_sim gazebo.launch.py
+ros2 launch rugged_sim gazebo.launch.py
 
 # Headless (server only, offscreen sensor rendering)
-ros2 launch vl400_sim gazebo.launch.py headless:=true
+ros2 launch rugged_sim gazebo.launch.py headless:=true
 ```
 
 Launch arguments:
@@ -159,8 +159,8 @@ only need to point the `world` argument at a `.world` file.
 
 ```bash
 # Example: run the 200-tree hard forest
-ros2 launch vl400_sim gazebo.launch.py \
-  world:=/root/ros2_ws/src/vl400_sim/worlds/forest_ground-200-hard.world
+ros2 launch rugged_sim gazebo.launch.py \
+  world:=/root/ros2_ws/src/rugged_sim/worlds/forest_ground-200-hard.world
 ```
 
 ## Fog generator
@@ -196,7 +196,7 @@ arguments are required; units are world coordinates, `z` should match the
 terrain height at that spot):
 
 ```bash
-ros2 launch vl400_sim gazebo.launch.py fog_x:=20 fog_y:=20 fog_z:=5.2
+ros2 launch rugged_sim gazebo.launch.py fog_x:=20 fog_y:=20 fog_z:=5.2
 ```
 
 Move the fog while the simulation is running (note: this is a gz
@@ -224,11 +224,11 @@ values from the model):
 
 ```bash
 # Light Smoke
-ros2 launch vl400_sim gazebo.launch.py fog_intensity:=80 fog_size:=12
+ros2 launch rugged_sim gazebo.launch.py fog_intensity:=80 fog_size:=12
 # Model default
-ros2 launch vl400_sim gazebo.launch.py fog_intensity:=150 fog_size:=20
+ros2 launch rugged_sim gazebo.launch.py fog_intensity:=150 fog_size:=20
 # Dense Smoke
-ros2 launch vl400_sim gazebo.launch.py fog_intensity:=300 fog_size:=35
+ros2 launch rugged_sim gazebo.launch.py fog_intensity:=300 fog_size:=35
 ```
 
 ## ROS topics

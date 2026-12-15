@@ -24,7 +24,7 @@
       imu_yaw_bias_correlation_time — Gauss-Markov time constant (s).
                                       1000 s is conventional for MEMS gyroscopes.
   -->
-  <xacro:include filename="$(find vl400_sim)/urdf/os0_base.xacro"/>
+  <xacro:include filename="$(find rugged_sim)/urdf/os0_base.xacro"/>
 
   <!-- gz samples the CLOSED interval [min_angle, max_angle], so a full
        360 deg sweep must end one step short of +pi; otherwise the -180 and

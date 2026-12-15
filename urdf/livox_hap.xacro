@@ -12,7 +12,7 @@
          to the ROS topic /livox_hap_points in config/bridge.yaml).
        * The livox_laser_simulation plugin attached to the sensor
          resamples that depth image onto the measured HAP scan pattern
-         (scan_patterns/HAP.csv, installed to share/vl400_sim)
+         (scan_patterns/HAP.csv, installed to share/rugged_sim)
          and publishes a Livox-style PointCloud2 on <ros_topic> with
          header.frame_id = <frame_id>. TF is NOT published by the
          plugin: robot_state_publisher already broadcasts
@@ -143,7 +143,7 @@
              cloud_type: 1 = PointCloud2 xyz,
                          2 = PointCloud2 xyz+intensity+tag+line+timestamp
                              (Livox PointXYZRTLT, the default),
-                         3 = vl400_sim/msg/CustomMsg.
+                         3 = rugged_sim/msg/CustomMsg.
              samples x hz = point_rate = output points per second. -->
         <plugin filename="liblivox_laser_simulation.so"
                 name="livox_laser_simulation::LivoxLidarSystem">
