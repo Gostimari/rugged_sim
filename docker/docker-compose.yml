@@ -1,11 +1,11 @@
 services:
-  vl400-jazzy:
+  rugged-jazzy:
     build:
       context: .
-      dockerfile: vl400-jazzy.Dockerfile
-    image: vl400-jazzy:latest
-    container_name: vl400-jazzy
-    hostname: vl400-jazzy
+      dockerfile: rugged-jazzy.Dockerfile
+    image: rugged-jazzy:latest
+    container_name: rugged-jazzy
+    hostname: rugged-jazzy
     stdin_open: true
     tty: true
     network_mode: host
