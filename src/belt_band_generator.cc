@@ -1,18 +1,22 @@
 /*
- * Generates belt_band.obj: a continuous, closed track band wrapped
- * around the three belt wheels of the vl400, as a single mesh.
+ * Generates a continuous, closed track band wrapped around the belt
+ * wheels of one robot, as a single mesh (belt_band.dae for the vl400,
+ * bunker_belt_band.dae for the bunker).
  *
  * The band is the convex hull of the belt circles, extruded laterally
  * (y in [-w/2, w/2]) and radially inwards by the band thickness. It is
  * attached statically to the track links; only the cleats animate.
  *
  * Coordinates are the track link frame, matching the <wheel> elements
- * of the TrackVisual plugin in urdf/vl400.xacro.
+ * of the TrackVisual plugin in the robot's xacro. The defaults are the
+ * vl400 geometry; --circle/--half-width/--thickness override them.
  */
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -35,17 +39,62 @@ struct Point
 };
 
 // Belt circles (x, z, r) in the track link frame. Radii include the
-// 3 cm plate offset: the band surface is exactly where the animated
-// cleats ride.
-const std::vector<Circle> kCircles = {
+// plate offset: the band surface is exactly where the animated cleats
+// ride. Defaults are the vl400 geometry.
+std::vector<Circle> gCircles = {
   {0.555, 0.501, 0.49},   // rear visual wheel
   {1.005, 0.501, 0.49},   // main drive wheel
   {1.755, 0.25, 0.24},    // front support wheel
 };
 
-constexpr double kHalfWidth = 0.15;   // band lateral half width [m]
-constexpr double kThickness = 0.025;  // band radial thickness [m]
+double gHalfWidth = 0.15;   // band lateral half width [m]
+double gThickness = 0.025;  // band radial thickness [m]
+std::string gLabel = "vl400";
+// Optional explicit loop: "x,z x,z ..." in the track link frame, used
+// instead of the circle hull when given (for shapes the hull of circles
+// cannot represent, e.g. the bunker track's straight front ramp).
+std::vector<Point> gPolygon;
 constexpr std::size_t kArcSamples = 32;
+
+bool ParsePolygon(const std::string &_text, std::vector<Point> &_out)
+{
+  _out.clear();
+  std::size_t i = 0;
+  while (i < _text.size())
+  {
+    if (std::isspace(static_cast<unsigned char>(_text[i])) || _text[i] == ',')
+    {
+      ++i;
+      continue;
+    }
+    const std::size_t start = i;
+    while (i < _text.size() && !std::isspace(static_cast<unsigned char>(_text[i])))
+    {
+      ++i;
+    }
+    Point p{};
+    if (std::sscanf(_text.substr(start, i - start).c_str(), "%lf,%lf",
+                    &p.x, &p.z) != 2)
+    {
+      return false;
+    }
+    if (!_out.empty() && std::hypot(p.x - _out.back().x, p.z - _out.back().z) < 1e-6)
+    {
+      continue;
+    }
+    _out.push_back(p);
+  }
+  if (!_out.empty())
+  {
+    const auto &first = _out.front();
+    const auto &last = _out.back();
+    if (std::hypot(first.x - last.x, first.z - last.z) < 1e-6)
+    {
+      _out.pop_back();
+    }
+  }
+  return _out.size() >= 3;
+}
 
 void CircleTangent(const Circle &a, const Circle &b, bool upper,
                    Point &pa, Point &pb, double &nx, double &nz)
@@ -53,7 +102,13 @@ void CircleTangent(const Circle &a, const Circle &b, bool upper,
   const double dx = b.x - a.x;
   const double dz = b.z - a.z;
   const double d = std::hypot(dx, dz);
-  const double k = (b.r - a.r) / d;
+  // Unit normal of the external tangent: both tangent points sit at
+  // a.r*n and b.r*n, so (b - a + (b.r - a.r)*n) must be perpendicular to
+  // n, i.e. u.n = (a.r - b.r)/d. Using the opposite sign (as this did)
+  // is harmless while both radii are equal, but with the small front
+  // roller it tilts the "tangent" by >20 deg and the band gets a hard
+  // kink right next to it.
+  const double k = (a.r - b.r) / d;
   const double s = std::sqrt(std::max(1.0 - k * k, 0.0));
   const double dhx = dx / d;
   const double dhz = dz / d;
@@ -80,7 +135,7 @@ void CircleTangent(const Circle &a, const Circle &b, bool upper,
 // as the TrackVisual system, so cleats and band share the same loop).
 std::vector<Point> LoopPolygon()
 {
-  std::vector<Circle> c = kCircles;
+  std::vector<Circle> c = gCircles;
   std::sort(c.begin(), c.end(),
             [](const Circle &a, const Circle &b) { return a.x < b.x; });
 
@@ -168,13 +223,91 @@ std::vector<Point> LoopPolygon()
 
 int main(int argc, char **argv)
 {
-  if (argc != 2)
+  if (argc < 2)
   {
-    std::fprintf(stderr, "usage: %s <output.dae>\n", argv[0]);
+    std::fprintf(stderr,
+                 "usage: %s <output.dae> [--clear-circles]"
+                 " [--circle x,z,r]... [--half-width w]"
+                 " [--thickness t] [--label name]\n",
+                 argv[0]);
     return 1;
   }
 
-  const auto loop = LoopPolygon();
+  for (int i = 2; i < argc; ++i)
+  {
+    const std::string arg = argv[i];
+    auto needValue = [&](const char *what) -> const char *
+    {
+      if (i + 1 >= argc)
+      {
+        std::fprintf(stderr, "belt_band_generator: %s needs a value\n", what);
+        std::exit(1);
+      }
+      return argv[++i];
+    };
+    if (arg == "--clear-circles")
+    {
+      gCircles.clear();
+    }
+    else if (arg == "--circle")
+    {
+      const std::string v = needValue("--circle");
+      double x = 0.0;
+      double z = 0.0;
+      double r = 0.0;
+      if (std::sscanf(v.c_str(), "%lf,%lf,%lf", &x, &z, &r) != 3 || r <= 0.0)
+      {
+        std::fprintf(stderr, "belt_band_generator: bad --circle '%s'"
+                             " (expected x,z,r)\n", v.c_str());
+        return 1;
+      }
+      gCircles.push_back({x, z, r});
+    }
+    else if (arg == "--half-width")
+    {
+      gHalfWidth = std::atof(needValue("--half-width"));
+    }
+    else if (arg == "--thickness")
+    {
+      gThickness = std::atof(needValue("--thickness"));
+    }
+    else if (arg == "--label")
+    {
+      gLabel = needValue("--label");
+    }
+    else if (arg == "--polygon")
+    {
+      const std::string v = needValue("--polygon");
+      if (!ParsePolygon(v, gPolygon))
+      {
+        std::fprintf(stderr, "belt_band_generator: bad --polygon '%s'"
+                             " (expected \"x,z x,z ...\" with >= 3 points)\n",
+                     v.c_str());
+        return 1;
+      }
+    }
+    else
+    {
+      std::fprintf(stderr, "belt_band_generator: unknown option '%s'\n",
+                   arg.c_str());
+      return 1;
+    }
+  }
+
+  if (gPolygon.empty() && gCircles.size() < 2)
+  {
+    std::fprintf(stderr, "belt_band_generator: need >= 2 circles or a"
+                         " polygon\n");
+    return 1;
+  }
+  if (gHalfWidth <= 0.0 || gThickness <= 0.0)
+  {
+    std::fprintf(stderr, "belt_band_generator: width and thickness must be"
+                         " positive\n");
+    return 1;
+  }
+
+  const auto loop = gPolygon.empty() ? LoopPolygon() : gPolygon;
   if (loop.size() < 3)
   {
     std::fprintf(stderr, "belt_band_generator: loop generation failed\n");
@@ -185,67 +318,41 @@ int main(int argc, char **argv)
   // orienting the segment normals.
   double cx = 0.0;
   double cz = 0.0;
-  for (const auto &circle : kCircles)
+  if (gPolygon.empty())
   {
-    cx += circle.x;
-    cz += circle.z;
+    for (const auto &circle : gCircles)
+    {
+      cx += circle.x;
+      cz += circle.z;
+    }
+    cx /= static_cast<double>(gCircles.size());
+    cz /= static_cast<double>(gCircles.size());
   }
-  cx /= static_cast<double>(kCircles.size());
-  cz /= static_cast<double>(kCircles.size());
+  else
+  {
+    for (const auto &p : gPolygon)
+    {
+      cx += p.x;
+      cz += p.z;
+    }
+    cx /= static_cast<double>(gPolygon.size());
+    cz /= static_cast<double>(gPolygon.size());
+  }
 
   // Corner vertex positions, indexed 0-based:
   // outer[i] @ +y : 4*i + 0, outer[i] @ -y : 4*i + 1,
   // inner[i] @ +y : 4*i + 2, inner[i] @ -y : 4*i + 3.
   const std::size_t n = loop.size();
-  std::vector<double> vx(4 * n);
-  std::vector<double> vy(4 * n);
-  std::vector<double> vz(4 * n);
-  for (std::size_t i = 0; i < n; ++i)
-  {
-    const auto &p = loop[i];
-    double dx = p.x - cx;
-    double dz = p.z - cz;
-    const double d = std::hypot(dx, dz);
-    if (d > 1e-9)
-    {
-      dx /= d;
-      dz /= d;
-    }
-    const double ix = p.x - kThickness * dx;
-    const double iz = p.z - kThickness * dz;
-    vx[4 * i + 0] = p.x;  vy[4 * i + 0] = kHalfWidth;  vz[4 * i + 0] = p.z;
-    vx[4 * i + 1] = p.x;  vy[4 * i + 1] = -kHalfWidth; vz[4 * i + 1] = p.z;
-    vx[4 * i + 2] = ix;   vy[4 * i + 2] = kHalfWidth;  vz[4 * i + 2] = iz;
-    vx[4 * i + 3] = ix;   vy[4 * i + 3] = -kHalfWidth; vz[4 * i + 3] = iz;
-  }
 
-  auto oyp = [&](std::size_t i) { return 4 * (i % n) + 0; };
-  auto oym = [&](std::size_t i) { return 4 * (i % n) + 1; };
-  auto iyp = [&](std::size_t i) { return 4 * (i % n) + 2; };
-  auto iym = [&](std::size_t i) { return 4 * (i % n) + 3; };
-
-  // Vertices are emitted per triangle (typical exporter layout) so each
-  // face carries its own flat normal: outer and inner surfaces use the
-  // in-plane normal perpendicular to the loop segment, the side walls
-  // use +/-y.
-  struct TriVert
-  {
-    double x;
-    double y;
-    double z;
-    double nx;
-    double ny;
-    double nz;
-  };
-  std::vector<TriVert> verts;
-
+  // Outward in-plane normal of every loop segment, oriented away from
+  // the polar centre.
+  std::vector<double> segNx(n);
+  std::vector<double> segNz(n);
   for (std::size_t i = 0; i < n; ++i)
   {
     const std::size_t j = (i + 1) % n;
-    double dirX = loop[j].x - loop[i].x;
-    double dirZ = loop[j].z - loop[i].z;
-    double nX = dirZ;
-    double nZ = -dirX;
+    double nX = loop[j].z - loop[i].z;
+    double nZ = -(loop[j].x - loop[i].x);
     const double len = std::hypot(nX, nZ);
     if (len > 1e-9)
     {
@@ -257,6 +364,101 @@ int main(int argc, char **argv)
       nX = -nX;
       nZ = -nZ;
     }
+    segNx[i] = nX;
+    segNz[i] = nZ;
+  }
+
+  std::vector<double> vx(4 * n);
+  std::vector<double> vy(4 * n);
+  std::vector<double> vz(4 * n);
+  for (std::size_t i = 0; i < n; ++i)
+  {
+    const auto &p = loop[i];
+    // Inner face at a constant *perpendicular* distance: walk in along
+    // the bisector of the two segments meeting here, scaled by
+    // 1/cos(half angle) so the faces stay gThickness away from the outer
+    // surface. Offsetting radially from the centroid (what this did)
+    // gives a band whose thickness varies with the surface angle: it
+    // bulges along the straight runs and pinches where the belt wraps a
+    // wheel, which shows up as a fold in the side wall right where the
+    // loop stops being curved.
+    double bx = segNx[(i + n - 1) % n] + segNx[i];
+    double bz = segNz[(i + n - 1) % n] + segNz[i];
+    const double bl = std::hypot(bx, bz);
+    double ix;
+    double iz;
+    if (bl > 1e-9)
+    {
+      bx /= bl;
+      bz /= bl;
+      const double cosHalf = std::max(bx * segNx[i] + bz * segNz[i], 0.25);
+      const double d = gThickness / cosHalf;
+      ix = p.x - d * bx;
+      iz = p.z - d * bz;
+    }
+    else
+    {
+      ix = p.x - gThickness * segNx[i];
+      iz = p.z - gThickness * segNz[i];
+    }
+    vx[4 * i + 0] = p.x;  vy[4 * i + 0] = gHalfWidth;  vz[4 * i + 0] = p.z;
+    vx[4 * i + 1] = p.x;  vy[4 * i + 1] = -gHalfWidth; vz[4 * i + 1] = p.z;
+    vx[4 * i + 2] = ix;   vy[4 * i + 2] = gHalfWidth;  vz[4 * i + 2] = iz;
+    vx[4 * i + 3] = ix;   vy[4 * i + 3] = -gHalfWidth; vz[4 * i + 3] = iz;
+  }
+
+  auto oyp = [&](std::size_t i) { return 4 * (i % n) + 0; };
+  auto oym = [&](std::size_t i) { return 4 * (i % n) + 1; };
+  auto iyp = [&](std::size_t i) { return 4 * (i % n) + 2; };
+  auto iym = [&](std::size_t i) { return 4 * (i % n) + 3; };
+
+  // Outward in-plane normal of every loop segment, oriented away from
+  // the polar centre. The shaded normals are *smoothed along the loop*
+  // (see below): a flat per-face normal makes the band look faceted and
+  // puts a hard shading break wherever the belt stops wrapping a wheel
+  // and runs straight - on this model right between the drive wheel and
+  // the front roller, where the eye reads it as a corner in the belt.
+  struct TriVert
+  {
+    double x;
+    double y;
+    double z;
+    double nx;
+    double ny;
+    double nz;
+  };
+  std::vector<TriVert> verts;
+
+  // Vertex normal of the strip: mean of the two segments meeting at the
+  // point. Smooth along the loop, hard across the belt's edges (the side
+  // walls keep their own +/-y normals), so the band shades as one
+  // continuous surface.
+  std::vector<double> smNx(n);
+  std::vector<double> smNz(n);
+  for (std::size_t i = 0; i < n; ++i)
+  {
+    double ax = segNx[(i + n - 1) % n] + segNx[i];
+    double az = segNz[(i + n - 1) % n] + segNz[i];
+    const double len = std::hypot(ax, az);
+    if (len > 1e-9)
+    {
+      ax /= len;
+      az /= len;
+    }
+    else
+    {
+      ax = segNx[i];
+      az = segNz[i];
+    }
+    smNx[i] = ax;
+    smNz[i] = az;
+  }
+
+  for (std::size_t i = 0; i < n; ++i)
+  {
+    const std::size_t j = (i + 1) % n;
+    const double nX = segNx[i];
+    const double nZ = segNz[i];
 
     const std::size_t q[4][4] = {
       {oyp(i), oym(i), oym(j), oyp(j)},   // outer surface
@@ -270,18 +472,56 @@ int main(int argc, char **argv)
 
     for (std::size_t f = 0; f < 4; ++f)
     {
-      const std::size_t tri[2][3] = {
-        {q[f][0], q[f][1], q[f][2]}, {q[f][0], q[f][2], q[f][3]},
-      };
-      for (const auto &t : tri)
+    // Both triangles of the quad, wound so that the geometric normal
+    // agrees with the face normal. The loop can be traversed either way
+    // round (the circle hull and an explicit <polygon> do not necessarily
+    // agree), and a wrong winding makes the band inside-out: back-face
+    // culling then drops the outer surface and the track looks
+    // transparent, with the moulded track showing through it.
+    const std::size_t quad[4] = {q[f][0], q[f][1], q[f][2], q[f][3]};
+    const std::size_t tris[2][3] = {{0, 1, 2}, {0, 2, 3}};
+    for (const auto &t : tris)
+    {
+      std::size_t ids[3] = {
+        quad[t[0]] % (4 * n), quad[t[1]] % (4 * n), quad[t[2]] % (4 * n)};
+      const double ax = vx[ids[1]] - vx[ids[0]];
+      const double ay = vy[ids[1]] - vy[ids[0]];
+      const double az = vz[ids[1]] - vz[ids[0]];
+      const double bx = vx[ids[2]] - vx[ids[0]];
+      const double by = vy[ids[2]] - vy[ids[0]];
+      const double bz = vz[ids[2]] - vz[ids[0]];
+      const double gx = ay * bz - az * by;
+      const double gy = az * bx - ax * bz;
+      const double gz = ax * by - ay * bx;
+      if (gx * normals[f][0] + gy * normals[f][1] + gz * normals[f][2] < 0.0)
       {
-        for (std::size_t v = 0; v < 3; ++v)
-        {
-          const std::size_t id = t[v] % (4 * n);
-          verts.push_back({vx[id], vy[id], vz[id],
-                           normals[f][0], normals[f][1], normals[f][2]});
-        }
+        const std::size_t tmp = ids[1];
+        ids[1] = ids[2];
+        ids[2] = tmp;
       }
+      for (std::size_t v = 0; v < 3; ++v)
+      {
+        const std::size_t li = ids[v] / 4;
+        double vnx = 0.0;
+        double vny = 0.0;
+        double vnz = 0.0;
+        if (f == 0)
+        {
+          vnx = smNx[li];
+          vnz = smNz[li];
+        }
+        else if (f == 1)
+        {
+          vnx = -smNx[li];
+          vnz = -smNz[li];
+        }
+        else
+        {
+          vny = (f == 2) ? 1.0 : -1.0;
+        }
+        verts.push_back({vx[ids[v]], vy[ids[v]], vz[ids[v]], vnx, vny, vnz});
+      }
+    }
     }
   }
 
@@ -296,8 +536,8 @@ int main(int argc, char **argv)
   }
 
   std::fprintf(out, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-  std::fprintf(out, "<!-- Generated continuous vl400 track band. Do not"
-                    " edit. -->\n");
+  std::fprintf(out, "<!-- Generated continuous %s track band. Do not"
+                    " edit. -->\n", gLabel.c_str());
   std::fprintf(out, "<COLLADA xmlns=\"http://www.collada.org/2005/11/"
                     "COLLADASchema\" version=\"1.4.1\">\n");
   std::fprintf(out, "  <asset>\n");

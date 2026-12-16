@@ -44,9 +44,13 @@
 
 #include <gz/transport/Node.hh>
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -170,7 +174,11 @@ void CircleTangent(const BeltCircle &_a, const BeltCircle &_b, bool _upper,
   const double dx = _b.x - _a.x;
   const double dz = _b.z - _a.z;
   const double d = std::hypot(dx, dz);
-  const double k = (_b.r - _a.r) / d;
+  // u.n = (a.r - b.r)/d for the external tangent (see the derivation in
+  // belt_band_generator.cc): with the opposite sign the tangent points
+  // are not tangent at all once the radii differ, and the loop gets a
+  // hard kink next to the small front roller.
+  const double k = (_a.r - _b.r) / d;
   const double s = std::sqrt(std::max(1.0 - k * k, 0.0));
   const double dhx = dx / d;
   const double dhz = dz / d;
@@ -190,6 +198,121 @@ void CircleTangent(const BeltCircle &_a, const BeltCircle &_b, bool _upper,
   }
   _pa = {_a.x + _a.r * _nx, _a.z + _a.r * _nz};
   _pb = {_b.x + _b.r * _nx, _b.z + _b.r * _nz};
+}
+
+/// \brief Parse "x,z x,z ..." into loop points.
+/// \param[in] _text Whitespace separated "x,z" pairs.
+/// \param[out] _out Parsed points.
+/// \return False if the text holds fewer than three valid pairs.
+bool ParsePolygonPoints(const std::string &_text, std::vector<LoopPoint> &_out)
+{
+  _out.clear();
+  std::size_t i = 0;
+  while (i < _text.size())
+  {
+    if (std::isspace(static_cast<unsigned char>(_text[i])) || _text[i] == ',')
+    {
+      ++i;
+      continue;
+    }
+    const std::size_t start = i;
+    while (i < _text.size() &&
+           !std::isspace(static_cast<unsigned char>(_text[i])))
+    {
+      ++i;
+    }
+    LoopPoint p{};
+    if (std::sscanf(_text.substr(start, i - start).c_str(), "%lf,%lf",
+                    &p.x, &p.z) != 2)
+    {
+      return false;
+    }
+    if (!_out.empty() &&
+        std::hypot(p.x - _out.back().x, p.z - _out.back().z) < 1e-6)
+    {
+      continue;
+    }
+    _out.push_back(p);
+  }
+  if (!_out.empty() &&
+      std::hypot(_out.front().x - _out.back().x,
+                 _out.front().z - _out.back().z) < 1e-6)
+  {
+    _out.pop_back();
+  }
+  return _out.size() >= 3;
+}
+
+/// \brief Reverse the winding if needed so the loop is traversed
+/// clockwise in the x-z plane, matching LoopPolygon's convention (which
+/// makes the treads move toward -x on the bottom run when driving
+/// forward).
+void NormalizeWinding(std::vector<LoopPoint> &_pts)
+{
+  double area = 0.0;
+  for (std::size_t i = 0; i < _pts.size(); ++i)
+  {
+    const auto &a = _pts[i];
+    const auto &b = _pts[(i + 1) % _pts.size()];
+    area += a.x * b.z - b.x * a.z;
+  }
+  // Positive signed area = counter clockwise; the belt convention is
+  // clockwise.
+  if (area > 0.0)
+  {
+    std::reverse(_pts.begin(), _pts.end());
+  }
+}
+
+/// \brief Offset a convex loop outward (away from its centroid) by _d.
+std::vector<LoopPoint> OffsetLoop(const std::vector<LoopPoint> &_pts,
+                                  double _d)
+{
+  std::vector<LoopPoint> out = _pts;
+  if (_d == 0.0 || _pts.size() < 3)
+  {
+    return out;
+  }
+  double cx = 0.0;
+  double cz = 0.0;
+  for (const auto &p : _pts)
+  {
+    cx += p.x;
+    cz += p.z;
+  }
+  cx /= static_cast<double>(_pts.size());
+  cz /= static_cast<double>(_pts.size());
+  for (std::size_t i = 0; i < out.size(); ++i)
+  {
+    const auto &prev = _pts[(i + _pts.size() - 1) % _pts.size()];
+    const auto &next = _pts[(i + 1) % _pts.size()];
+    // Outward normals of the two edges meeting at this vertex, averaged.
+    double d1x = _pts[i].x - prev.x;
+    double d1z = _pts[i].z - prev.z;
+    double d2x = next.x - _pts[i].x;
+    double d2z = next.z - _pts[i].z;
+    const double l1 = std::hypot(d1x, d1z);
+    const double l2 = std::hypot(d2x, d2z);
+    if (l1 < 1e-12 || l2 < 1e-12)
+    {
+      continue;
+    }
+    d1x /= l1; d1z /= l1; d2x /= l2; d2z /= l2;
+    // Clockwise traversal: outward normal of a direction (dx, dz) is
+    // (-dz, dx).
+    double nx = -d1z + -d2z;
+    double nz = d1x + d2x;
+    const double nlen = std::hypot(nx, nz);
+    if (nlen < 1e-12)
+    {
+      continue;
+    }
+    nx /= nlen;
+    nz /= nlen;
+    out[i].x += _d * nx;
+    out[i].z += _d * nz;
+  }
+  return out;
 }
 
 /// \brief Compute the belt loop polygon: the convex hull boundary of the
@@ -419,27 +542,73 @@ void TrackVisual::Configure(
 
   // The plate path rides <belt_offset> outside the belt surface; the
   // wheel radii passed in already include the belt.
-  for (auto &circle : circles)
+  std::vector<LoopPoint> pts;
+  double cx = 0.0;
+  double cz = 0.0;
+
+  // An explicit <polygon>x,z x,z ...</polygon> describes the belt
+  // surface directly, for track outlines the hull of circles cannot
+  // represent (straight runs meeting rounded ends in a sharp corner,
+  // like the bunker's front ramp). It overrides the <wheel> circles.
+  std::vector<LoopPoint> polygonPts;
+  auto polygonElem = _sdf->FindElement("polygon");
+  if (polygonElem != nullptr &&
+      ParsePolygonPoints(polygonElem->Get<std::string>(""), polygonPts))
   {
-    circle.r += this->dataPtr->beltOffset;
+    NormalizeWinding(polygonPts);
+    for (const auto &p : polygonPts)
+    {
+      cx += p.x;
+      cz += p.z;
+    }
+    cx /= static_cast<double>(polygonPts.size());
+    cz /= static_cast<double>(polygonPts.size());
+    pts = OffsetLoop(polygonPts, this->dataPtr->beltOffset);
   }
-  const auto pts = LoopPolygon(circles, 32);
+  else
+  {
+    for (auto &circle : circles)
+    {
+      circle.r += this->dataPtr->beltOffset;
+    }
+    pts = LoopPolygon(circles, 32);
+    // Polar center of the plate arms: centroid of the wheel centers
+    // (inside the convex hull, so the polar angle is monotonic).
+    for (const auto &circle : circles)
+    {
+      cx += circle.x;
+      cz += circle.z;
+    }
+    cx /= static_cast<double>(circles.size());
+    cz /= static_cast<double>(circles.size());
+  }
   if (pts.empty())
   {
     return;
   }
-
-  // Polar center of the plate arms: centroid of the wheel centers
-  // (inside the convex hull, so the polar angle is monotonic).
-  double cx = 0.0;
-  double cz = 0.0;
-  for (const auto &circle : circles)
+  // Optional explicit polar centre for the plate arms: <center>x z</center>
+  // in the track link frame. The URDF arm joint origins must use the same
+  // point; giving it here keeps the two in sync no matter how the loop
+  // polygon is sampled.
+  auto centerElem = _sdf->FindElement("center");
+  if (centerElem != nullptr)
   {
-    cx += circle.x;
-    cz += circle.z;
+    double ccx = 0.0;
+    double ccz = 0.0;
+    if (std::sscanf(centerElem->Get<std::string>("").c_str(), "%lf %lf",
+                    &ccx, &ccz) == 2)
+    {
+      cx = ccx;
+      cz = ccz;
+    }
+    else
+    {
+      gzwarn << "TrackVisual: <center> needs \"x z\"; using the loop"
+             << " centroid instead." << std::endl;
+    }
   }
-  this->dataPtr->centerX = cx / static_cast<double>(circles.size());
-  this->dataPtr->centerZ = cz / static_cast<double>(circles.size());
+  this->dataPtr->centerX = cx;
+  this->dataPtr->centerZ = cz;
   this->BuildTables(pts);
   if (this->dataPtr->loopLength <= 0.0)
   {

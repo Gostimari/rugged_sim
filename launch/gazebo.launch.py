@@ -14,19 +14,35 @@ from launch.actions import (
     TimerAction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, IfElseSubstitution, LaunchConfiguration
+from launch.substitutions import IfElseSubstitution, LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('rugged_sim')
-    xacro_file = os.path.join(pkg_share, 'urdf', 'vl400.xacro')
     bridge_file = os.path.join(pkg_share, 'config', 'bridge.yaml')
     default_world = os.path.join(pkg_share, 'worlds', 'forest_ground-50-medium.world')
 
+    # Robots selectable with the 'robot' launch argument. Each entry
+    # holds the xacro to expand and the extra xacro arguments it takes:
+    # the vl400 model exposes gpu/organize_cloud, the bunker model
+    # (urdf/bunker.xacro) takes none.
+    robots = {
+        'vl400': {
+            'xacro': os.path.join(pkg_share, 'urdf', 'vl400.xacro'),
+            'xacro_args': ('gpu', 'organize_cloud'),
+        },
+        'bunker': {
+            'xacro': os.path.join(pkg_share, 'urdf', 'bunker.xacro'),
+            'xacro_args': (),
+        },
+    }
+
     # Let gz resolve package:// mesh URIs inside the URDF and
-    # model:// URIs inside the world file.
+    # model:// URIs inside the world file. gz rewrites parcel URIs as
+    # model://<package>/<path>, so the share directory that contains this
+    # package's folder has to be searchable. Both robots are described in
+    # this package, so one entry covers them.
     share_root = os.path.dirname(pkg_share)
     models_dir = os.path.join(pkg_share, 'models')
     os.environ['GZ_SIM_RESOURCE_PATH'] = os.pathsep.join(
@@ -44,6 +60,7 @@ def generate_launch_description():
     )
 
     world = LaunchConfiguration('world')
+    robot = LaunchConfiguration('robot')
     gpu = LaunchConfiguration('gpu')
     organize_cloud = LaunchConfiguration('organize_cloud')
     x = LaunchConfiguration('x')
@@ -72,14 +89,17 @@ def generate_launch_description():
         'forest_ground-200-hard.world':   (0.0, 40.0, 5.7),
     }
 
-    robot_description = ParameterValue(
-        Command([
-            'xacro ', xacro_file,
-            ' gpu:=', gpu,
-            ' organize_cloud:=', organize_cloud,
-        ]),
-        value_type=str,
-    )
+    # Per-robot spawn height offset applied on top of the table above.
+    # Those heights drop the robot ~1.7 m onto the terrain, which the
+    # vl400 takes on its 2.4 m tracks. The bunker is only 0.69 m long and
+    # 0.33 m tall, so the same drop onto a slope tumbles it onto its back
+    # before it ever drives. It spawns 1.4 m lower instead - still clear
+    # of the ground at the spawn point of every world, but landing gently.
+    # An explicit z:= launch argument still overrides the result.
+    spawn_z_offset = {
+        'vl400': 0.0,
+        'bunker': -1.4,
+    }
 
     # Gazebo (gz-sim) with the selected world, running on start.
     # headless:=true runs the server only ('-s') with offscreen
@@ -96,62 +116,75 @@ def generate_launch_description():
         launch_arguments={'gz_args': gz_args}.items(),
     )
 
-    # URDF -> robot_state_publisher (TF tree on the ROS side)
-    robot_state_publisher = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        parameters=[{'robot_description': robot_description, 'use_sim_time': True}],
-        output='screen',
-    )
+    # Expand the selected robot's xacro once, then use the result for
+    # both robot_state_publisher (the TF tree) and the Gazebo spawn.
+    def launch_robot(context):
+        robot_arg = robot.perform(context)
+        cfg = robots.get(robot_arg)
+        if cfg is None:
+            raise RuntimeError(
+                f"unknown robot '{robot_arg}', expected one of: "
+                + ', '.join(sorted(robots)))
 
-    # Spawn the vl400 into the running world.
-    def launch_spawn(context):
-        # Pick a spawn pose from the per-world table; if the user gave
-        # explicit x/y/z launch arguments they take precedence.
+        # Spawn pose: the per-world table provides the defaults, and any
+        # explicit x/y/z launch argument overrides just that axis (so
+        # z:= alone works). Worlds missing from the table fall back to
+        # (0, 0, 0.5) instead of empty create arguments.
         world_path = world.perform(context)
-        user_x, user_y, user_z = (
-            x.perform(context), y.perform(context), z.perform(context))
-        if (user_x, user_y, user_z) == ('', '', ''):
-            spawn_pose = spawn_poses.get(
-                os.path.basename(world_path),
-                (user_x, user_y, user_z))
-        else:
-            spawn_pose = (user_x, user_y, user_z)
-        gpu_arg = gpu.perform(context)
-        organize_arg = organize_cloud.perform(context)
+        user = [x.perform(context), y.perform(context), z.perform(context)]
+        base = spawn_poses.get(os.path.basename(world_path), (0.0, 0.0, 0.5))
+        base = (base[0], base[1],
+                base[2] + spawn_z_offset.get(robot_arg, 0.0))
+        spawn_pose = tuple(
+            float(value) if value else base[i] for i, value in enumerate(user))
         yaw_arg = yaw.perform(context)
-        urdf_out = os.path.join(tempfile.gettempdir(), 'vl400_spawn.urdf')
-        with open(urdf_out, 'w') as f:
-            subprocess.run(
-                ['xacro', xacro_file,
-                 'gpu:=' + gpu_arg, 'organize_cloud:=' + organize_arg],
-                check=True, stdout=f)
-        return [Node(
-            package='ros_gz_sim',
-            executable='create',
-            arguments=[
-                '-name', 'vl400',
-                '-file', urdf_out,
-                '-x', str(spawn_pose[0]),
-                '-y', str(spawn_pose[1]),
-                '-z', str(spawn_pose[2]),
-                '-Y', str(yaw_arg),
-            ],
-            output='screen',
-        )]
 
-    spawn = OpaqueFunction(function=launch_spawn)
+        xacro_cmd = ['xacro', cfg['xacro']]
+        for arg in cfg['xacro_args']:
+            xacro_cmd.append(arg + ':=' + LaunchConfiguration(arg).perform(context))
+        urdf_out = os.path.join(
+            tempfile.gettempdir(), robot_arg + '_spawn.urdf')
+        with open(urdf_out, 'w') as f:
+            subprocess.run(xacro_cmd, check=True, stdout=f)
+        with open(urdf_out) as f:
+            urdf_text = f.read()
+
+        return [
+            Node(
+                package='robot_state_publisher',
+                executable='robot_state_publisher',
+                parameters=[{'robot_description': urdf_text, 'use_sim_time': True}],
+                output='screen',
+            ),
+            Node(
+                package='ros_gz_sim',
+                executable='create',
+                arguments=[
+                    '-name', robot_arg,
+                    '-file', urdf_out,
+                    '-x', str(spawn_pose[0]),
+                    '-y', str(spawn_pose[1]),
+                    '-z', str(spawn_pose[2]),
+                    '-Y', str(yaw_arg),
+                ],
+                output='screen',
+            ),
+        ]
+
+    spawn = OpaqueFunction(function=launch_robot)
 
     # ROS <-> Gazebo transport bridge (see config/bridge.yaml).
     # The /joint_states bridge entry is world-scoped: gz publishes it as
-    # /world/<world>/model/vl400/joint_state, where <world> is the
+    # /world/<world>/model/<robot>/joint_state, where <world> is the
     # INTERNAL name of the world file (<world name="...">, which can
     # differ from the filename, e.g. robot.world is "default"). The
-    # config file carries the default world's name; patch in the name of
-    # the world actually being launched so /joint_states (and with it
-    # the wheel/track TF on the ROS side) keeps flowing in every world.
+    # config file carries the default world's name and the vl400 model
+    # name; patch in the world actually launched and the selected robot,
+    # so /joint_states (and with it the joint TF on the ROS side) keeps
+    # flowing for every world/robot combination.
     def launch_bridge(context):
         world_path = world.perform(context)
+        robot_arg = robot.perform(context)
         world_name = 'forest_ground-100-easy'
         try:
             with open(world_path) as wf:
@@ -164,8 +197,9 @@ def generate_launch_description():
             bridge_cfg = bf.read()
         bridge_cfg = bridge_cfg.replace(
             '/world/forest_ground-100-easy/model/vl400/joint_state',
-            '/world/' + world_name + '/model/vl400/joint_state')
-        bridge_out = os.path.join(tempfile.gettempdir(), 'vl400_bridge.yaml')
+            '/world/' + world_name + '/model/' + robot_arg + '/joint_state')
+        bridge_out = os.path.join(
+            tempfile.gettempdir(), robot_arg + '_bridge.yaml')
         with open(bridge_out, 'w') as f:
             f.write(bridge_cfg)
         return [Node(
@@ -293,6 +327,9 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value=default_world),
+        DeclareLaunchArgument(
+            'robot', default_value='vl400', choices=list(robots),
+            description='Robot to simulate: vl400 or bunker'),
         DeclareLaunchArgument('gpu', default_value='true'),
         DeclareLaunchArgument('organize_cloud', default_value='false'),
         DeclareLaunchArgument('x', default_value=''),
@@ -316,7 +353,6 @@ def generate_launch_description():
             'fog_size', default_value='',
             description='Fog cloud extent in meters, widest horizontal '
                         'axis (model default: 20)'),
-        robot_state_publisher,
         gz_sim,
         spawn,
         bridge,

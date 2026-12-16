@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bunker platform for gazebo.launch.py robot:=bunker.
+
+  The model is the SolidWorks export from bunker_description (URDF
+  exporter 1.6.0), absorbed into this package together with its mesh and
+  sensor frames. The mesh has its tracks baked in and no wheel links, so
+  the tracked running gear is rebuilt here the same way the vl400 does it
+  (and scaled to the bunker):
+
+    base_link (STL visual, box collision)
+      track_left_wheel_link   revolute(y, locked)  belt collisions
+        26 x (arm revolute + plate prismatic) animated by TrackVisual
+      track_right_wheel_link  revolute(y, locked)  belt collisions
+        26 x (arm revolute + plate prismatic) animated by TrackVisual
+
+  Locomotion: TrackController gives each belt a moving contact surface,
+  TrackedVehicle turns /cmd_vel into per-track speeds. The visible belt
+  band (meshes/bunker_belt_band.dae, generated at build time) is where the
+  animated cleats ride; joint states come from gz JointStatePublisher,
+  never from joint_state_publisher.
+
+  Geometry (track link frame, origin = rear axle) comes from the mesh: the
+  modelled track is a belt under a fender, running over two 54.5 mm wheels
+  at z = -0.220, so the band is a 0.586 x 0.109 m stadium tucked under the
+  fender, exactly where the modelled belt is.
+-->
+<robot name="bunker" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Sensor frames: hesai_lidar, oak*, oak_imu_frame, gps, imu, radar_1 -->
+  <xacro:include filename="$(find rugged_sim)/urdf/bunker_sensors.xacro"/>
+
+  <!-- ===================== track geometry ===================== -->
+  <!-- All lengths in metres, track link frame (origin at the rear axle,
+       z = 0 on the axle line).
+
+       The loop is the outline of the track that the CAD mesh already has
+       moulded in: measured from the STL in the belt's own lateral band
+       (|y| 0.165..0.270) it is a convex silhouette 0.692 m long and
+       0.306 m tall, with
+
+         bottom run   z = -0.272 (base_link frame), flat
+         rear end     half circle r 0.153 centred x = -0.175, z = -0.119
+         front end    raked ramp climbing from x = 0.23 to x = 0.35, then
+                      a small round nose at the top front
+         top run      z = +0.030, hidden behind the side skirt (which is
+                      outboard of the belt and reaches z = +0.038)
+
+       The animated band and grousers ride 6 mm outside that path, so
+       they stand proud of the moulded belt instead of sitting inside it,
+       and
+       they wrap the wheels the mesh shows instead of a second, smaller
+       loop hidden inside the hull, and the return run stays tucked behind
+       the skirt instead of standing on top of the metal cover. -->
+  <xacro:property name="bk_track_half_w" value="0.056"/>
+  <xacro:property name="bk_track_width" value="0.101"/>
+  <!-- Belt centre plane: the moulded belt spans y 0.167..0.268, inboard
+       of the skirt (y up to 0.282), so the band hides behind the skirt. -->
+  <xacro:property name="bk_track_y" value="0.2175"/>
+  <!-- Rear axle in the base_link frame (belt bottom at z = -0.272). -->
+  <xacro:property name="bk_track_x0" value="-0.248"/>
+  <xacro:property name="bk_track_z0" value="-0.220"/>
+  <!-- Collision circles = the modelled belt wheels. -->
+  <xacro:property name="bk_wheel_r" value="0.0545"/>
+  <xacro:property name="bk_wheel_x" value="0.4766"/>
+  <!-- Outline the visible band and the grousers ride, in the track link
+       frame (origin at the rear axle, z = 0 on the axle line). It is the
+       belt outline traced from the mesh and pushed 3 mm outwards, so the
+       band stands clear of the moulded track instead of hiding inside it
+       (and the two surfaces never z-fight), with one adjustment on the
+       return run: the moulded belt surface up there reaches z = 0.036,
+       6 mm above the traced outline, and that showed as a grey stripe
+       along the top of the tracks. The return run is therefore lifted to
+       z = 0.038 - level with the top edge of the side skirt at |y| 0.28+
+       (the band stops at |y| 0.2735, so the two never touch) and just
+       clear of the belt surface - and drops back onto the traced outline
+       over the last 30 mm at each end, so the band reads as one thicker
+       tread instead of a slab sitting on the track.
+       This one polygon feeds both the grouser animation (TrackVisual
+       &lt;polygon&gt;) and the band mesh (CMakeLists.txt hands it to
+       belt_band_generator), so the plates always ride the band's outer
+       face and the two can never drift apart. -->
+  <xacro:property name="bk_loop_poly" value="-0.0833,0.1202 -0.0821,0.1023 -0.0778,0.0876 -0.0684,0.0683 -0.0126,-0.0221 -0.0001,-0.0385 0.0111,-0.0467 0.0187,-0.0509 0.0330,-0.0560 0.4303,-0.0586 0.4519,-0.0560 0.4645,-0.0504 0.4728,-0.0443 0.4819,-0.0356 0.5995,0.1475 0.6084,0.1654 0.6112,0.1865 0.6079,0.2066 0.6011,0.2220 0.5975,0.2281 0.5876,0.2388 0.5707,0.2493 0.5560,0.2545 0.5380,0.2568 0.5150,0.2575 0.1250,0.2578 0.1000,0.2579 0.0880,0.2572 0.0800,0.2558 0.0751,0.2526 -0.0462,0.1837 -0.0583,0.1753 -0.0686,0.1627 -0.0795,0.1409 -0.0826,0.1263"/>
+  <!-- Polar centre of the plate arms: centre of the loop's bounding box,
+       which is inside the convex loop, so the plate angle increases
+       monotonically round the track. -->
+  <xacro:property name="bk_anim_center_x" value="0.2639"/>
+  <xacro:property name="bk_anim_center_z" value="0.0957"/>
+  <!-- Plate pitch = loop length / count: 1.726 m / 26 = 66 mm, close to
+       the moulded grouser spacing. -->
+  <xacro:property name="bk_plate_count" value="26"/>
+  <!-- Grouser path offset from the band: the band mesh's outer face IS the
+       polygon above, so 0 puts the bar centres exactly on it (half
+       embedded, half proud, no gap). -->
+  <xacro:property name="bk_belt_offset" value="0.0"/>
+  <!-- Prismatic travel of the plate arms: the loop's farthest point is
+       0.360 m from the polar centre. -->
+  <xacro:property name="bk_slide_max" value="0.40"/>
+
+  <!-- ===================== hull ===================== -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.00266149933171387 -6.51753880652126E-06 -0.0988540390646707"/>
+      <!-- 36 kg hull; the two track links below carry the remaining
+           ~5 kg, keeping the 41 kg of the real platform. Inertia is the
+           exported whole-robot tensor scaled by 36/40.95. -->
+      <mass value="36.0"/>
+      <inertia ixx="0.3769" ixy="-0.000005" ixz="-0.0247"
+               iyy="1.0789" iyz="-0.0000008" izz="1.2124"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://rugged_sim/meshes/bunker.STL"/>
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <!-- Collision is a box, not the 1M-triangle mesh: it is cheap, it
+         cannot explode on heightmap terrain, and it keeps the hull
+         clear of the ground (bottom at z = -0.19, 8.4 cm above the
+         belt). Only the track links touch the terrain. The width (0.324)
+         stops short of the belt collisions (inner face at y = 0.167) so
+         the hull and the tracks never press against each other. -->
+    <collision>
+      <origin xyz="-0.003 0 -0.065" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.66 0.324 0.25"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ===================== belt collisions =====================
+       Same construction as the vl400 track links: a flat box along the
+       bottom run (many contact points on heightmaps), cylinders at the
+       two end wheels (they roll over edges), plus an upper pad that
+       catches bumps poking through the loop. -->
+  <xacro:macro name="bk_belt_collisions">
+    <!-- Flat bottom run (belt bottom at z = -0.0545), 5 cm thick. It
+         stops short of both belt ends (x -0.03..0.44) so the rounded ends
+         of the real track roll over edges instead of digging in. -->
+    <collision>
+      <origin xyz="0.205 0 -0.0295"/>
+      <geometry>
+        <box size="0.35 ${bk_track_width} 0.05"/>
+      </geometry>
+    </collision>
+    <!-- The two belt wheels. -->
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="${bk_wheel_r}" length="${bk_track_width}"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="${bk_wheel_x} 0 0" rpy="1.5708 0 0"/>
+      <geometry>
+        <cylinder radius="${bk_wheel_r}" length="${bk_track_width}"/>
+      </geometry>
+    </collision>
+    <!-- Upper pad inside the loop: catches bumps poking through the flat
+         bottom on rough terrain (same trick as the vl400). -->
+    <collision>
+      <origin xyz="0.2383 0 0.02"/>
+      <geometry>
+        <box size="0.25 0.09 0.02"/>
+      </geometry>
+    </collision>
+    <!-- Visible track: continuous band generated at build time by
+         belt_band_generator from the same two circles (see CMakeLists). -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://rugged_sim/meshes/bunker_belt_band.dae"/>
+      </geometry>
+      <material name="tread">
+        <color rgba="0.05 0.05 0.05 1"/>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- ===================== track links ===================== -->
+  <xacro:macro name="bk_track" params="side y_sign">
+    <link name="track_${side}_wheel_link">
+      <inertial>
+        <!-- Belt mass, centred on the belt (the link origin sits at the
+             rear axle, which would bias the inertia backwards). -->
+        <origin xyz="0.22 0 -0.06"/>
+        <mass value="2.5"/>
+        <!-- 0.5 x 0.115 x 0.30 m box. -->
+        <inertia ixx="0.0215" ixy="0" ixz="0" iyy="0.0708" iyz="0" izz="0.0548"/>
+      </inertial>
+      <xacro:bk_belt_collisions/>
+    </link>
+    <!-- Revolute with zero limits instead of fixed: URDF->SDF lumps fixed
+         joints into the parent, which would hide the track from the
+         TrackController/TrackedVehicle systems. -->
+    <joint name="track_${side}_wheel_joint" type="revolute">
+      <origin xyz="${bk_track_x0} ${y_sign * bk_track_y} ${bk_track_z0}" rpy="0 0 0"/>
+      <parent link="base_link"/>
+      <child link="track_${side}_wheel_link"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="0" upper="0" effort="100" velocity="0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:bk_track side="left" y_sign="1"/>
+  <xacro:bk_track side="right" y_sign="-1"/>
+
+  <gazebo reference="track_left_wheel_link">
+    <!-- Rubber belt with grousers on firm soil: mu ~1.0 (real Bunker
+         climbs ~30 deg, needing 0.58). The terrain models carry mu 2.0,
+         and the engine combines the pair conservatively, so 1.0 here is
+         what the tracks actually get. Isotropic on purpose: grip must
+         not depend on anisotropic friction support, and skid steering
+         still works (TrackedVehicle forces lateral slip). -->
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="track_right_wheel_link">
+    <mu1>1.0</mu1>
+    <mu2>1.0</mu2>
+  </gazebo>
+
+  <gazebo reference="base_link">
+    <!-- Bare hull: steel/painted panel sliding on soil (~0.3). Only
+         touched on large bumps or when rolled on its side. -->
+    <mu1>0.3</mu1>
+    <mu2>0.3</mu2>
+  </gazebo>
+
+  <!-- ===================== animated cleats =====================
+       Each cleat hangs on a polar 2-DOF chain (revolute about y, then
+       prismatic along x) driven by the TrackVisual system along the belt
+       loop, exactly as on the vl400. -->
+  <xacro:macro name="bk_plate" params="side prefix i">
+    <link name="${prefix}_arm_${i}">
+      <inertial>
+        <mass value="0.1"/>
+        <origin xyz="0 0 0"/>
+        <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_arm_j_${i}" type="continuous">
+      <origin xyz="${bk_anim_center_x} 0 ${bk_anim_center_z}" rpy="0 0 0"/>
+      <parent link="track_${side}_wheel_link"/>
+      <child link="${prefix}_arm_${i}"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.0" friction="0.0"/>
+    </joint>
+    <link name="${prefix}_plate_${i}">
+      <inertial>
+        <mass value="0.08"/>
+        <origin xyz="0 0 0"/>
+        <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+      </inertial>
+      <!-- One grouser bar riding the band: a cylinder with its axis
+           lateral (y). Its rotation about y is set by the polar arm, which
+           only matches the belt tangent on the round ends - on the long
+           straight runs the cleat is rotated by up to ~50 deg from the
+           tangent. A bar that is rotationally symmetric about y (a
+           cylinder) is visually unaffected by that, so the grousers stay
+           flush on the band everywhere. Link frame: x radial, y lateral,
+           z along the belt path; radius 6 mm centred on the band, so half
+           of the bar is embedded and half stands proud (6 mm, enough to
+           read as a grouser without poking above the side skirt, whose
+           top edge is 8 mm above the band's return run). Length matches
+           the 0.101 m belt width. -->
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+        <geometry>
+          <cylinder radius="0.006" length="0.114"/>
+        </geometry>
+        <material name="tread">
+          <color rgba="0.05 0.05 0.05 1"/>
+        </material>
+      </visual>
+    </link>
+    <joint name="${prefix}_slide_j_${i}" type="prismatic">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="${prefix}_arm_${i}"/>
+      <child link="${prefix}_plate_${i}"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="0.0" upper="${bk_slide_max}" effort="100" velocity="10"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="bk_plates" params="side prefix n">
+    <xacro:if value="${n > 0}">
+      <xacro:bk_plate side="${side}" prefix="${prefix}" i="${n - 1}"/>
+      <xacro:bk_plates side="${side}" prefix="${prefix}" n="${n - 1}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <!-- Emit <joint_name> elements for one track's plate joints, used by
+       the JointStatePublisher whitelist so the cleats get TF. -->
+  <xacro:macro name="bk_joint_names" params="prefix n">
+    <xacro:if value="${n > 0}">
+      <joint_name>${prefix}_arm_j_${n - 1}</joint_name>
+      <joint_name>${prefix}_slide_j_${n - 1}</joint_name>
+      <xacro:bk_joint_names prefix="${prefix}" n="${n - 1}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <xacro:bk_plates side="left" prefix="track_anim_left" n="${bk_plate_count}"/>
+  <xacro:bk_plates side="right" prefix="track_anim_right" n="${bk_plate_count}"/>
+
+  <!-- ===================== gz-sim systems ===================== -->
+
+  <!-- Joint states on /world/<world>/model/bunker/joint_state, bridged
+       to ROS /joint_states by gazebo.launch.py. -->
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <joint_name>track_left_wheel_joint</joint_name>
+      <joint_name>track_right_wheel_joint</joint_name>
+      <xacro:bk_joint_names prefix="track_anim_left" n="${bk_plate_count}"/>
+      <xacro:bk_joint_names prefix="track_anim_right" n="${bk_plate_count}"/>
+    </plugin>
+  </gazebo>
+
+  <!-- Tracked locomotion: TrackController gives each belt a moving
+       contact surface, TrackedVehicle maps /cmd_vel to per-track
+       speeds. Unlike the velocity-controlled body this replaced, the
+       robot now obeys friction, mass and slope physics. -->
+  <gazebo>
+    <plugin filename="gz-sim-track-controller-system" name="gz::sim::systems::TrackController">
+      <link>track_left_wheel_link</link>
+      <min_velocity>-1.5</min_velocity>
+      <max_velocity>1.5</max_velocity>
+    </plugin>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="gz-sim-track-controller-system" name="gz::sim::systems::TrackController">
+      <link>track_right_wheel_link</link>
+      <min_velocity>-1.5</min_velocity>
+      <max_velocity>1.5</max_velocity>
+    </plugin>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="gz-sim-tracked-vehicle-system" name="gz::sim::systems::TrackedVehicle">
+      <left_track><link>track_left_wheel_link</link></left_track>
+      <right_track><link>track_right_wheel_link</link></right_track>
+      <tracks_separation>0.449</tracks_separation>
+      <tracks_height>0.30</tracks_height>
+      <steering_efficiency>0.5</steering_efficiency>
+      <topic>/cmd_vel</topic>
+      <!-- The slip-aware estimate; /odom and /odom_ground_truth come
+           from the OdometryPublisher systems below, as on the vl400. -->
+      <odom_topic>/odom_tracked</odom_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+    </plugin>
+  </gazebo>
+
+  <!-- Grouser animation along the belt loop. <polygon> is the same
+       outline the band mesh is built from (bk_loop_poly), so the plates
+       ride the band's outer face all the way round, including the raised
+       return run - belt_offset 0 centres them on that face, half embedded
+       and half proud. The polar centre matches the arm joint origins
+       above. -->
+  <gazebo>
+    <plugin filename="vl400-track-visual-system" name="vl400::systems::TrackVisual">
+      <plate_count>${bk_plate_count}</plate_count>
+      <belt_offset>${bk_belt_offset}</belt_offset>
+      <center>${bk_anim_center_x} ${bk_anim_center_z}</center>
+      <polygon>${bk_loop_poly}</polygon>
+      <track>
+        <link>track_left_wheel_link</link>
+        <prefix>track_anim_left</prefix>
+      </track>
+      <track>
+        <link>track_right_wheel_link</link>
+        <prefix>track_anim_right</prefix>
+      </track>
+    </plugin>
+  </gazebo>
+
+  <!-- Odometry on the same two topics the vl400 exposes. -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <dimensions>3</dimensions>
+      <odom_topic>/odom</odom_topic>
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <dimensions>3</dimensions>
+      <odom_topic>/odom_ground_truth</odom_topic>
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+    </plugin>
+  </gazebo>
+
+</robot>

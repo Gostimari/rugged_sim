@@ -254,11 +254,13 @@
        gives many contact points; the cylinders roll over edges. The box
        spans exactly the flat bottom run of the visible belt band mesh
        (link x from the rear wheel tangent 0.555 to the front wheel
-       tangent 1.755), so the collision footprint matches the visible
-       track. The rear edge position matters for slope stability: the
-       machine is rated for ~60 deg climbs. -->
+       tangent 1.755) AND its underside sits on the belt's visible
+       surface (z = 0.011), so the machine stands on the track it shows
+       instead of on an invisible plane 3 cm above it. The rear edge
+       position matters for slope stability: the machine is rated for
+       ~60 deg climbs. -->
   <collision>
-    <origin rpy="0 0 0" xyz="1.155 ${y_off} 0.09"/>
+    <origin rpy="0 0 0" xyz="1.155 ${y_off} 0.061"/>
     <geometry>
       <box size="1.2 0.3 0.1"/>
     </geometry>
@@ -288,7 +290,7 @@
        TrackController moving-surface drive, so the hull->track chain
        stays rigid. -->
   <collision>
-    <origin rpy="0 0 0" xyz="1.155 ${y_off} 0.135"/>
+    <origin rpy="0 0 0" xyz="1.155 ${y_off} 0.106"/>
     <geometry>
       <box size="0.9 0.28 0.04"/>
     </geometry>
@@ -459,21 +461,23 @@
   </joint>
   <link name="${prefix}_plate_${i}">
     <inertial>
-      <!-- Steel grouser, ~1 kg; inertia of the 0.016 x 0.30 x 0.06
-           cleat box about its center. -->
+      <!-- Steel grouser, ~1 kg; inertia of the 0.024 x 0.30 x 0.024
+           bar about its center. -->
       <mass value="1.0"/>
       <origin xyz="0 0 0"/>
       <inertia ixx="0.0078" ixy="0" ixz="0" iyy="0.00032" iyz="0" izz="0.0075"/>
     </inertial>
-    <!-- One cleat riding the continuous band. Link frame: x radial
+    <!-- One grouser riding the continuous band. Link frame: x radial
          (away from the belt center), y lateral, z along the belt path.
-         The cleat is half embedded in the band, half sticking out as
-         the grouser; the band itself is the continuous track
-         surface. -->
+         A cylinder with its axis lateral, like the bunker grousers: the
+         polar arm only points along the belt normal where the loop is
+         round, so a flat cleat would sit skewed on the straight runs,
+         while a bar symmetric about y looks the same anywhere. Half of
+         the 12 mm bar is embedded in the band, half stands proud. -->
     <visual>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
       <geometry>
-        <box size="0.016 0.30 0.06"/>
+        <cylinder radius="0.012" length="0.30"/>
       </geometry>
       <material name="tread">
         <color rgba="0.05 0.05 0.05 1"/>

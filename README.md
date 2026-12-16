@@ -1,9 +1,18 @@
 # rugged_sim (ROS 2)
 
-Gazebo simulation of the **VL400** tracked mulcher
-robot in a forest world. The robot is a skid-steer tracked
-vehicle with animated tread plates, a front mulcher, a Livox HAP lidar,
-a ZED2i stereo camera, an IMU/GPS/magnetometer and a VLP-16 lidar.
+Gazebo simulation of off-road robots in forest worlds. Two robots can
+be simulated, selected with the `robot` launch argument:
+
+* **`vl400`** (default) - skid-steer tracked mulcher with animated tread
+  plates, a front mulcher, a Livox HAP lidar, a ZED2i stereo camera, an
+  IMU/GPS/magnetometer and a VLP-16 lidar.
+* **`bunker`** - the Bunker platform (`urdf/bunker.xacro`, originally
+  the SolidWorks export from `bunker_description`, now part of this
+  package together with its mesh and sensor frames). The exported mesh
+  has no wheel links, so the tracked running gear is rebuilt in the URDF
+  with the same track/cleat system as the VL400. Among its sensor frames
+  only the Hesai QT128 lidar is simulated (`urdf/hesai_qt128.xacro`, cloud
+  on `/hesai/points`); the camera/radar/IMU frames stay geometric.
 
 ## Installation
 
@@ -104,6 +113,9 @@ sudo apt install \
 
 ### Build
 
+`rugged_sim` has no external description dependency: both robots, their
+meshes and their sensor frames live in this package.
+
 ```bash
 cd ~/ros2_ws
 colcon build --packages-select rugged_sim
@@ -124,6 +136,7 @@ Launch arguments:
 | arg | default | meaning |
 |---|---|---|
 | `world` | `worlds/forest_ground-100-easy.world` | world file to load |
+| `robot` | `vl400` | robot to simulate: `vl400` or `bunker` |
 | `headless` | `false` | no GUI, offscreen rendering |
 | `gpu` | `true` | GPU-accelerated sensors (lidar/camera) |
 | `organize_cloud` | `false` | organize the VLP-16 cloud into rows (2D PointCloud2) |
@@ -137,6 +150,176 @@ explicit `x:=`/`y:=`/`z:=`/`yaw:=` launch arguments overrides the table.
 To add a new world (or move the spawn point), measure the terrain height
 `h` at the desired `x, y` and add an entry with `z ≈ h + 0.35` to the
 `spawn_poses` dict in `launch/gazebo.launch.py`.
+
+## Choosing a robot
+
+```bash
+# VL400 tracked mulcher (default)
+ros2 launch rugged_sim gazebo.launch.py
+
+# Bunker
+ros2 launch rugged_sim gazebo.launch.py robot:=bunker
+```
+
+Every other argument works for both robots: `world`, `x/y/z/yaw` and the
+fog presets are independent of the robot choice.
+
+Both robots publish their joint states from Gazebo (gz
+`JointStatePublisher` -> `ros_gz_bridge` -> `/joint_states` ->
+`robot_state_publisher`). `joint_state_publisher` is never used: it would
+publish a second, zero-valued `/joint_states` stream that fights the
+simulated one.
+
+### VL400 running gear
+
+The belt loop is the convex hull of the three belt circles in the track
+link frame - two road wheels (x 0.555 and 1.005, z 0.501, r 0.49) and the
+small front roller (x 1.755, z 0.25, r 0.24), each 0.03 m outside the
+visible wheel (`<wheel>` r 0.46 / 0.46 / 0.21 plus `belt_offset 0.03` in
+`TrackVisual`, same numbers for `belt_band_generator`). The loop is built
+from the *external tangents* between neighbouring circles plus the wheel
+arcs, so the belt leaves every wheel tangentially, like a real belt.
+
+That tangency had a sign error: the solver solved `u.n = (r_b - r_a)/d`
+instead of `(r_a - r_b)/d`, which is invisible while the two radii are
+equal but tilts the "tangent" by 20-34 deg as soon as they differ - the
+belt then met the front roller along a chord instead of tangentially and
+the crease next to it read as a hard angle. Both `belt_band_generator.cc`
+and `src/track_visual/TrackVisual.cc` are fixed, so the band and the
+cleats share the same corrected loop (the largest turn on the outline is
+now the 5.6 deg arc sampling step, no kinks).
+
+Two more things made that transition read as a fold in the middle of the
+top run, and both are fixed in `belt_band_generator`:
+
+* the inner ring was offset *radially* from the loop's centroid, so the
+  band's thickness varied with the surface angle - 25 mm where the belt
+  wraps a wheel, down to 12 mm where it runs straight. It is now offset
+  perpendicular to the loop (angle bisector, scaled by 1/cos of the half
+  angle), so the section is a constant 25 mm all the way round;
+* every triangle carried its own flat normal, which turned each facet of
+  the wheel arcs into a visible plane and put a hard shading break where
+  the curvature changes. The shaded normals are now averaged along the
+  loop (hard edges kept only across the belt's rim), so the band shades as
+  one continuous surface.
+
+Because the belt really is tangent now, its underside sits at z = 0.011
+instead of on the sagging chord it used to follow, so the belt collision
+box and the bump-catcher pad moved down with it (box underside at
+z = 0.011, pad 7.5 cm above it): the machine stands on the track it
+shows instead of on an invisible plane 3 cm above it, and the pad keeps
+exactly the same clearance to the belt as before. The front roller stayed
+at r 0.2 - the angle came from the tangent solver, not from its size.
+
+### Bunker running gear
+
+The Bunker STL is a single mesh with its tracks baked in and no wheel
+links, so `urdf/bunker.xacro` rebuilds the tracked running gear with the
+same system the VL400 uses, scaled to the platform:
+
+```
+base_link                STL visual, box collision
+  track_left_wheel_link  revolute(y, locked)  belt collisions + band
+    26 x (arm revolute + cleat prismatic)     animated by TrackVisual
+  track_right_wheel_link revolute(y, locked)  belt collisions + band
+    26 x (arm revolute + cleat prismatic)     animated by TrackVisual
+```
+
+The band and the grousers follow the **track that the CAD mesh already
+moulds in**, not a simplified shape. Measured from the STL in the belt's own
+lateral band (|y| 0.165..0.270) that outline is a convex silhouette
+0.692 m long and 0.306 m tall - flat bottom run, the rear end as a dense
+traced arc (a fitted circle was up to 33 mm outside it), a raked front ramp
+climbing to a small round nose, and a flat return run at
+z = +0.030, which is hidden behind the side skirt: the skirt is outboard of
+the belt (y up to 0.282, belt at y 0.167..0.268) and its top edge is at
+z = +0.038, so the return run and the grousers pass behind it instead of
+standing on top of the metal cover. The previously used "two 54.5 mm wheels
+under the fender" stadium was 10 cm shorter than the moulded track and sat
+inside the hull, so the animated cleats cut through the middle of the
+modelled wheels.
+
+One adjustment is made to that outline: the moulded belt surface on the
+return run reaches z = +0.036, 6 mm above the traced contour, which showed
+as a grey stripe along the top of the tracks. The return run is therefore
+lifted to z = +0.038 - just high enough to swallow the belt surface (1.1 mm
+clear at the tightest point) and level with the top edge of the side skirt,
+which starts at |y| 0.280 while the band ends at 0.2735, so the two never
+touch - and drops back onto the traced contour over the last 30 mm at each
+end. The band reads as one thicker tread instead of a slab sitting on the
+track: the earlier 29.5 mm static cover stood 20 mm proud of the deck and
+looked like a black box.
+
+The outline is stored once, as the `bk_loop_poly` property of
+`urdf/bunker.xacro` (track link frame, 35 points, **3 mm** outside the
+moulded belt so the track stands proud of it instead of disappearing inside
+the built-in one, and the two surfaces cannot z-fight).
+`CMakeLists.txt` reads that property and feeds it to
+`belt_band_generator --polygon`, and the `TrackVisual` plugin rides the
+grousers along the *same* polygon, so the plates always sit on the band's
+outer face - including the raised return run - and the mesh can never drift
+away from the plates. The mesh is rebuilt on every `colcon build`.
+
+| Quantity | Value |
+|---|---|
+| belt loop | explicit polygon `bk_loop_poly` (35 points), perimeter 1.73 m, 3 mm outside the moulded track, return run lifted to z = +0.038 |
+| band | `meshes/bunker_belt_band.dae`, generated at build time from that same polygon, so the grousers ride its outer face all the way round |
+| band size | follows the moulded track: x -0.331..0.363, z -0.275..0.038 |
+| belt centres | y = +/-0.2175 m, band 0.112 m wide - 5.5 mm proud of the moulded belt (0.101 m) on each side, otherwise the grey mesh wins the depth test and shows through |
+| band section | 18 mm thick radially - just enough to sit outside the moulded belt without looking like a slab |
+| grousers | 26 per side, 0.066 m pitch; 6 mm radius, 0.114 m long bars, half embedded in the band surface |
+| polar centre | x = 0.2639, z = 0.0957 (link frame), 0.362 m to the farthest loop point |
+| track collisions | bottom box + two belt wheels (r 54.5 mm) + upper pad |
+
+`TrackVisual` supports `<polygon>x,z x,z ...</polygon>` (belt surface, any
+winding) and `<center>x z</center>` (polar centre of the cleat arms); the
+VL400 uses `<wheel>` circles, the bunker the polygon. The grousers are
+cylinders with a lateral axis: the polar arm only points along the belt
+normal on the round ends, so on the long straight runs a flat cleat would
+sit skewed by up to ~50 deg, while a bar symmetric about that axis looks
+identical wherever it is on the loop. `belt_band_generator` takes the same
+`--polygon`, so a track whose outline is not a circle hull is described
+exactly. It also winds every triangle so that its geometric normal agrees
+with the stored face normal: an explicit polygon and the circle hull can be
+traversed in opposite directions, and a band wound the wrong way round is
+culled by the renderer - it looks transparent and the moulded track shows
+straight through it. Cleat positions were checked against the loop in a live run:
+**0.0 mm deviation** over all 26 plates.
+
+gz-sim systems it carries:
+
+| system | why |
+|---|---|
+| `JointStatePublisher` | `/joint_states` from the simulation, same contract as the VL400 |
+| `TrackController` x2 | moving contact surface for each belt |
+| `TrackedVehicle` | turns `/cmd_vel` into per-track speeds (`/odom_tracked`) |
+| `TrackVisual` | cleat animation along the belt loop |
+| `OdometryPublisher` x2 | `/odom` and `/odom_ground_truth`, the same two topics the VL400 exposes |
+
+Notes:
+
+* It is a real physics body now: 41 kg split 36 kg hull + 2.5 kg per belt,
+  belt friction `mu = 1.0` (the terrain models carry 2.0 and the engine
+  combines the pair conservatively, so 1.0 is what the tracks get). It
+  climbs until the slope exceeds `atan(1.0) = 45 deg` and then slides,
+  like a small tracked platform should.
+* The STL cannot lose its baked-in tracks, so the animated band covers
+  them from the outside: it follows the modelled track surface 3 mm out on
+  the sides and 1.1 mm clear of its top surface on the return run (close
+  enough to hide it, far enough not to z-fight), 0.112 m wide against the
+  0.101 m moulded belt.
+* The spawn heights of the per-world table are tuned for the big VL400
+  (2.4 m of track); the bunker is only 0.69 m long and 0.33 m tall, and
+  dropped from the same height onto a slope it tumbles onto its back. The
+  launch therefore subtracts 1.4 m from the table value for
+  `robot:=bunker` (`spawn_z_offset` in `gazebo.launch.py`), which puts it
+  ~0.3 m above the terrain at the spawn point of every world - enough to
+  settle, small enough not to flip. Any single axis can still be
+  overridden on its own, and an explicit `z:=` wins over the offset:
+
+  ```bash
+  ros2 launch rugged_sim gazebo.launch.py robot:=bunker z:=3.5
+  ```
 
 ## Choosing a world
 
@@ -155,7 +338,6 @@ only need to point the `world` argument at a `.world` file.
 | `forest_ground-200-easy.world` | `forest_ground-200-easy` | forest, 200 size, easy |
 | `forest_ground-200-medium.world` | `forest_ground-200-medium` | forest, 200 size, medium |
 | `forest_ground-200-hard.world` | `forest_ground-200-hard` | forest, 200 size, hard |
-| `robot.world` | `default` | flat test world |
 
 ```bash
 # Example: run the 200-tree hard forest
@@ -248,6 +430,7 @@ Bridged from Gazebo (`config/bridge.yaml`):
 | `/velodyne_points` | sensor_msgs/PointCloud2 | VLP-16 cloud |
 | `/livox_hap_points` | sensor_msgs/PointCloud2 | raw gz ray cloud of the Livox HAP |
 | `/livox/lidar/pointcloud2` | sensor_msgs/PointCloud2 | Livox-pattern cloud (published by the lidar plugin directly, no bridge) |
+| `/hesai/points` | sensor_msgs/PointCloud2 | Hesai QT128 cloud (bunker only, `urdf/hesai_qt128.xacro`) |
 
 ZED2i stereo camera (`urdf/zed2i_camera.xacro`):
 
@@ -278,6 +461,8 @@ heading (deg) on `heading`.
 ## Sensor frames (TF, from robot_state_publisher)
 
 - Livox HAP: `livox_hap_link`
+- Hesai QT128 (bunker): `hesai_lidar` (mount `base_link_to_hesai_lidar_joint`,
+  `xyz 0.112963 0 0.388981`, `rpy 0.0008 0.000004 1.569201`)
 - ZED2i optical: `zed2_left_camera_optical_frame`, `zed2_right_camera_optical_frame`
 - IMU: `imu_link`; ZED IMU: `zed2_imu_link`
 - GPS: `gps_link`
@@ -289,6 +474,25 @@ heading (deg) on `heading`.
 - The tread plates are animated by the custom `vl400-track-visual-system`
   gz-sim plugin; the Livox HAP scan pattern is generated by the custom
   `livox_laser_simulation` plugin (`src/`, `scan_patterns/HAP.csv`).
+- The Hesai QT128 (`urdf/hesai_qt128.xacro`, housing mesh and mount frame
+  taken from `hesai_description`, the QT128 uses the same drum chassis) is
+  a native gz-sim `gpu_lidar`: 128 channels over +-52.6 deg (105.2 deg
+  vertical FOV), 10 Hz, 8 mm gaussian range noise, 0.70 kg. The link *is*
+  the scanning frame of the real sensor, i.e. 50.4 mm above the bottom of
+  the housing and yawed +90 deg (in the Hesai body frame X points to the
+  left), so the visual mesh is drawn offset by -50.4 mm and -90 deg.
+  Every setting (topic, `hz`, `samples`, `lasers`, vertical FOV, range,
+  noise, mass, housing size) is a single `xacro:property` at the top of
+  `urdf/hesai_qt128.xacro`; `urdf/bunker_sensors.xacro` only gives the
+  mount pose.
+  Note on resolution: the datasheet grid is 0.4 deg per column for channels
+  65-128 and 0.8 deg for channels 1-64. gz-sim samples a uniform grid, so
+  the default `samples` = 450 (0.8 deg, 57 600 points per revolution)
+  matches the coarse half; set it to 900 for the exact 0.4 deg grid
+  (115 200 points, 4x heavier for the offscreen renderer).
+  gz publishes the cloud on `<topic>/points` (PointCloudPacked) and a
+  matching `gz.msgs.LaserScan` on `<topic>`; the bridge maps only the
+  cloud, to the ROS topic `hesai/points`.
 - The track belt uses anisotropic friction (low lateral `mu1`, high
   longitudinal `mu2`) so the robot skid-steers like a real tracked
   vehicle; `/odom_tracked` reports the resulting slip.

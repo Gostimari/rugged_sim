@@ -47,10 +47,45 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 
 # Generator for the continuous track band mesh (belt_band.dae), attached
 # statically to the track links of the URDF.
+# The bunker's belt loop is the outline of the track moulded in bunker.STL,
+# an explicit polygon (flat bottom run, raked front ramp, round rear end)
+# instead of the convex hull of circles, with the return run lifted over
+# the moulded belt surface. It is stored once, as the bk_loop_poly
+# property of urdf/bunker.xacro, and read here so the band mesh and the
+# TrackVisual loop can never drift apart (the plates ride the band).
+# The polygon is read at configure time, so a change to the xacro has to
+# re-run CMake, otherwise the band mesh would keep the previous outline.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+             ${CMAKE_CURRENT_SOURCE_DIR}/urdf/bunker.xacro)
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/urdf/bunker.xacro _bunker_xacro)
+string(REGEX MATCH "name=\"bk_loop_poly\"[ \t\r\n]*value=\"([^\"]*)\""
+       _bunker_poly_match "${_bunker_xacro}")
+set(BUNKER_BAND_POLY "${CMAKE_MATCH_1}")
+if(BUNKER_BAND_POLY STREQUAL "")
+  message(FATAL_ERROR
+    "urdf/bunker.xacro: could not read the bk_loop_poly property, which the "
+    "bunker belt band mesh is generated from")
+endif()
+
 add_executable(belt_band_generator src/belt_band_generator.cc)
-add_custom_command(TARGET belt_band_generator POST_BUILD
+# Runs on every build (it costs milliseconds) so the meshes always follow
+# the geometry in the xacro files, not just the C++ sources.
+add_custom_target(belt_band_meshes ALL
+  # vl400: three-circle belt loop (default geometry of the generator)
   COMMAND ${CMAKE_CURRENT_BINARY_DIR}/belt_band_generator
           ${CMAKE_CURRENT_SOURCE_DIR}/meshes/belt_band.dae
+  # bunker: the belt outline traced from the mesh with the return run
+  # lifted over the moulded track surface - bk_loop_poly, the same polygon
+  # the TrackVisual plugin rides the grousers along, so the plates always
+  # sit on the band's outer face.
+  COMMAND ${CMAKE_CURRENT_BINARY_DIR}/belt_band_generator
+          ${CMAKE_CURRENT_SOURCE_DIR}/meshes/bunker_belt_band.dae
+          --polygon "${BUNKER_BAND_POLY}"
+          --half-width 0.056
+          --thickness 0.018
+          --label bunker
+  DEPENDS belt_band_generator
+  COMMENT "Generating the vl400 and bunker track band meshes"
 )
 
 if(NOT CMAKE_CXX_STANDARD)

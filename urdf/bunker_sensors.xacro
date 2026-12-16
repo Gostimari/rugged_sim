@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find rugged_sim)/urdf/hesai_qt128.xacro"/>
+
+  <link name="oak" />
+  <link name="oak_rgb_camera_frame" />
+  <link name="oak_rgb_camera_optical_frame" />
+  <link name="oak_left_camera_frame" />
+  <link name="oak_left_camera_optical_frame" />
+  <link name="oak_right_camera_frame" />
+  <link name="oak_right_camera_optical_frame" />
+  <link name="oak_imu_frame" />
+  <link name="gps" />
+  <link name="imu" />
+  <link name="radar_1" />
+  <!-- <link name="aeva/vehicle" />
+  <link name="aeva/ATLAS/sensor" />
+  <link name="aeva/ATLAS/camera" />
+  <link name="aeva/ATLAS/imu" /> -->
+
+  <!-- Hesai QT128 lidar. All of its sensor settings live in
+       urdf/hesai_qt128.xacro; here only the mount pose is given. -->
+  <xacro:hesai_qt128 parent="base_link" frame="hesai_lidar"
+                     joint_name="base_link_to_hesai_lidar_joint">
+    <origin xyz="0.112963 0.0 0.388981" rpy="0.0008 0.000004 1.569201" />
+  </xacro:hesai_qt128>
+
+  <joint name="base_link_to_oak_joint" type="fixed">
+    <origin xyz="0.178955 0 0.133373" rpy="-0.000806 -0.000004 0.0" />
+    <parent link="base_link" />
+    <child link="oak" />
+  </joint>
+
+  <joint name="oak_rgb_camera_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="oak" />
+    <child link="oak_rgb_camera_frame" />
+  </joint>
+
+  <joint name="oak_rgb_camera_optical_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.57 0.0 -1.57" />
+    <parent link="oak_rgb_camera_frame" />
+    <child link="oak_rgb_camera_optical_frame" />
+  </joint>
+
+  <joint name="oak_left_camera_joint" type="fixed">
+    <origin xyz="0 0.0375 0" rpy="0 0 0" />
+    <parent link="oak" />
+    <child link="oak_left_camera_frame" />
+  </joint>
+
+  <joint name="oak_left_camera_optical_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.57 0.0 -1.57" />
+    <parent link="oak_left_camera_frame" />
+    <child link="oak_left_camera_optical_frame" />
+  </joint>
+
+  <joint name="oak_right_camera_joint" type="fixed">
+    <origin xyz="0 -0.0375 0" rpy="0 0 0" />
+    <parent link="oak" />
+    <child link="oak_right_camera_frame" />
+  </joint>
+
+  <joint name="oak_right_camera_optical_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.57 0.0 -1.57" />
+    <parent link="oak_right_camera_frame" />
+    <child link="oak_right_camera_optical_frame" />
+  </joint>
+
+  <joint name="oak_imu_joint" type="fixed">
+    <origin xyz="0.0 -0.015 -0.013662" rpy="0.0 1.57 3.14" />
+    <parent link="oak" />
+    <child link="oak_imu_frame" />
+  </joint>
+
+  <joint name="base_link_to_gps_joint" type="fixed">
+    <origin xyz="-0.1369 -0.1365 0.19" rpy="1.570794 0.0 -1.570006" />
+    <parent link="base_link" />
+    <child link="gps" />
+  </joint>
+
+  <joint name="base_link_to_imu_joint" type="fixed">
+    <origin xyz="0.095502 0.03989 0.1158" rpy="0.0007927 0.000005 1.572388" />
+    <parent link="base_link" />
+    <child link="imu" />
+  </joint>
+
+  <joint name="base_link_to_radar_1_joint" type="fixed">
+    <origin xyz="0.195962 0.0 0.249656" rpy="3.140806 0.00159265 1.571586" />
+    <parent link="base_link" />
+    <child link="radar_1" />
+  </joint>
+<!--
+  <joint name="base_link_to_aeva_vehicle_joint" type="fixed">
+    <origin xyz="0.212429 0.069412 0.025798" rpy="1.570806 0 1.571584" />
+    <parent link="base_link" />
+    <child link="aeva/vehicle" />
+  </joint>
+
+  <joint name="atlas_sensor_join" type="fixed">
+    <origin xyz="-0.066512 0.4015 0.026" rpy="1.5708 -1.57 3.14159" />
+    <parent link="aeva/vehicle" />
+    <child link="aeva/ATLAS/sensor" />
+  </joint>
+
+  <joint name="atlas_camera_join" type="fixed">
+    <origin xyz="-0.066512 0.4015 0.026" rpy="1.5708 4.44089e-16 3.14159" />
+    <parent link="aeva/ATLAS/sensor" />
+    <child link="aeva/ATLAS/camera" />
+  </joint>
+
+  <joint name="atlas_imu_join" type="fixed">
+    <origin xyz="-0.066512 0.4015 0.026" rpy="1.5708 4.44089e-16 3.14159" />
+    <parent link="aeva/ATLAS/sensor" />
+    <child link="aeva/ATLAS/imu" />
+  </joint> -->
+
+</robot>

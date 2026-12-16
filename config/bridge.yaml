@@ -103,6 +103,17 @@
 #   ros_type_name: "sensor_msgs/msg/Imu"
 #   direction: GZ_TO_ROS
 
+# Hesai QT128 point cloud (native gz-sim sensor, urdf/hesai_qt128.xacro,
+# mounted on the bunker by urdf/bunker_sensors.xacro).
+# gz-sim publishes the sensor's clouds as <sensor topic>/points
+# (PointCloudPacked) and a laser scan on the sensor topic itself, so the
+# cloud has to be bridged from "/hesai/points/points".
+- ros_topic_name: "hesai/points"
+  gz_topic_name: "/hesai/points/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
+  direction: GZ_TO_ROS
+
 # --- ZED2i stereo camera (native gz-sim sensors, urdf/zed2i_camera.xacro) ---
 # Each camera publishes its image on /zed2/<cam>/image (gz.msgs.Image) and
 # its intrinsics on /zed2/<cam>/camera_info (gz.msgs.CameraInfo). The depth
