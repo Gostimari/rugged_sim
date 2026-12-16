@@ -1,4 +1,16 @@
-<robot name='zed2i'>
+<robot name='zed2i' xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!--
+    ZED2i stereo camera for gz-sim: four native camera sensors, one IMU.
+    Called as a macro so every robot mounts the same hardware:
+
+      <xacro:zed2i_camera parent="base_link">
+        <origin xyz="..." rpy="..."/>
+      </xacro:zed2i_camera>
+
+    The *origin block is the pose of `zed2_camera_center` (the body of the
+    camera), so left/right/optical/depth/imu/mag/baro/temp frames follow it.
+  -->
+  <xacro:macro name="zed2i_camera" params="parent:=base_link *origin">
     <!-- ZED2i IMU as a native gz-sim sensor. The gz-sim-imu-system is
          loaded by sentry.xacro; this publishes gz.msgs.IMU on /zed2/imu,
          bridged to ROS by config/bridge.yaml. -->
@@ -75,9 +87,9 @@
 
     <!-- Zed2i camera joints -->
     <joint name="zed2_camera_center_joint" type="fixed">
-      <parent link="sentry_link"/>
+      <parent link="${parent}"/>
       <child link="zed2_camera_center"/>
-      <origin xyz="0.48 0.25 0.415" rpy="1.57 3.172637657 3.14"/>
+      <xacro:insert_block name="origin"/>
     </joint>
 
   <link name="zed2_camera_center">
@@ -97,13 +109,13 @@
            /zed2/depth/image/points. With this offset the front face is
            inside the 0.02 m near clip and gets ignored. -->
       <visual>
-        <origin xyz="-0.02 0 0" rpy="0 0 0"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
           <mesh filename="package://rugged_sim/meshes/ZED2.dae"/>
         </geometry>
       </visual>
       <collision>
-        <origin xyz="-0.02 0 0" rpy="0 0 0"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
         <geometry>
           <mesh filename="package://rugged_sim/meshes/ZED2.dae"/>
         </geometry>
@@ -324,5 +336,7 @@
         </camera>
       </sensor>
     </gazebo>
+
+  </xacro:macro>
 
 </robot>

@@ -169,5 +169,8 @@
 
     <!-- Zed 2i Camera -->
     <xacro:include filename="$(find rugged_sim)/urdf/zed2i_camera.xacro"/>
+    <xacro:zed2i_camera parent="sentry_link">
+      <origin xyz="0.48 0.25 0.415" rpy="1.57 3.172637657 3.14"/>
+    </xacro:zed2i_camera>
 
 </robot>

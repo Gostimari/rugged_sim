@@ -10,9 +10,10 @@ be simulated, selected with the `robot` launch argument:
   the SolidWorks export from `bunker_description`, now part of this
   package together with its mesh and sensor frames). The exported mesh
   has no wheel links, so the tracked running gear is rebuilt in the URDF
-  with the same track/cleat system as the VL400. Among its sensor frames
-  only the Hesai QT128 lidar is simulated (`urdf/hesai_qt128.xacro`, cloud
-  on `/hesai/points`); the camera/radar/IMU frames stay geometric.
+  with the same track/cleat system as the VL400. Simulated sensors: Hesai
+  QT128 lidar (`urdf/hesai_qt128.xacro`, cloud on `/hesai/points`), ZED2i
+  stereo camera + its IMU (`/zed2/*`), IMU/magnetometer (`/imu`, `/mag`)
+  and GPS (`/fix`). The radar frame stays geometric.
 
 ## Installation
 
@@ -423,8 +424,8 @@ Bridged from Gazebo (`config/bridge.yaml`):
 | `/odom` | nav_msgs/Odometry | slip-free kinematic odometry |
 | `/odom_tracked` | nav_msgs/Odometry | ground-truth odometry (incl. track slip) |
 | `/joint_states` | sensor_msgs/JointState | all robot joints |
-| `/imu` | sensor_msgs/Imu | IMU on the sentry box |
-| `/fix` | sensor_msgs/NavSatFix | GPS |
+| `/imu` | sensor_msgs/Imu | IMU (sentry box on the vl400, IMU pad on the bunker) |
+| `/fix` | sensor_msgs/NavSatFix | GPS (both robots) |
 | `/mag` | sensor_msgs/MagneticField | magnetometer |
 | `/clock` | rosgraph_msgs/Clock | sim time (use_sim_time) |
 | `/velodyne_points` | sensor_msgs/PointCloud2 | VLP-16 cloud |
@@ -432,7 +433,7 @@ Bridged from Gazebo (`config/bridge.yaml`):
 | `/livox/lidar/pointcloud2` | sensor_msgs/PointCloud2 | Livox-pattern cloud (published by the lidar plugin directly, no bridge) |
 | `/hesai/points` | sensor_msgs/PointCloud2 | Hesai QT128 cloud (bunker only, `urdf/hesai_qt128.xacro`) |
 
-ZED2i stereo camera (`urdf/zed2i_camera.xacro`):
+ZED2i stereo camera (`urdf/zed2i_camera.xacro`, mounted on both robots):
 
 | ROS topic | Type |
 |---|---|
@@ -463,9 +464,14 @@ heading (deg) on `heading`.
 - Livox HAP: `livox_hap_link`
 - Hesai QT128 (bunker): `hesai_lidar` (mount `base_link_to_hesai_lidar_joint`,
   `xyz 0.112963 0 0.388981`, `rpy 0.0008 0.000004 1.569201`)
-- ZED2i optical: `zed2_left_camera_optical_frame`, `zed2_right_camera_optical_frame`
-- IMU: `imu_link`; ZED IMU: `zed2_imu_link`
-- GPS: `gps_link`
+- ZED2i (both robots): `zed2_camera_center`, `zed2_left_camera_optical_frame`,
+  `zed2_right_camera_optical_frame`, `zed2_left_camera_depth_frame`,
+  `zed2_imu_link` (ZED IMU), `zed2_mag_link`, `zed2_baro_link`.
+  The mount joint `zed2_camera_center_joint` puts the camera at
+  `xyz 0.48 0.25 0.415` on the vl400 and at `xyz 0.178955 0 0.133373` on
+  the bunker (the OAK-D pad).
+- IMU: `imu_link` (vl400) / `imu` (bunker); ZED IMU: `zed2_imu_link`
+- GPS: `gps_link` (vl400) / `gps` (bunker)
 
 ## Notes
 
@@ -498,3 +504,10 @@ heading (deg) on `heading`.
   vehicle; `/odom_tracked` reports the resulting slip.
 - The ZED2i depth camera publishes depth + point cloud (no color image);
   the left color image is `/zed2/left_raw/image_raw_color`.
+- The ZED2i is a xacro macro (`<xacro:zed2i_camera parent="...">` +
+  `<origin>`), so both robots share the same four camera sensors and IMU;
+  only the mount pose differs.
+- A `navsat` sensor is driven by the `gz-sim-navsat-system` plugin, not by
+  the Sensors system. Every model that carries a GPS must load it (both
+  `sentry.xacro` and `bunker_sensors.xacro` do); without it `/fix` simply
+  stays empty.

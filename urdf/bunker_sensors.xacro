@@ -3,17 +3,11 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
   <xacro:include filename="$(find rugged_sim)/urdf/hesai_qt128.xacro"/>
+  <xacro:include filename="$(find rugged_sim)/urdf/zed2i_camera.xacro"/>
 
-  <link name="oak" />
-  <link name="oak_rgb_camera_frame" />
-  <link name="oak_rgb_camera_optical_frame" />
-  <link name="oak_left_camera_frame" />
-  <link name="oak_left_camera_optical_frame" />
-  <link name="oak_right_camera_frame" />
-  <link name="oak_right_camera_optical_frame" />
-  <link name="oak_imu_frame" />
-  <link name="gps" />
-  <link name="imu" />
+  <!-- Plain frames of the bunker_description export that carry no sensor.
+       (The OAK-D frames that used to be here are gone: the robot is fitted
+       with a ZED2i, which brings its own zed2_* frames.) -->
   <link name="radar_1" />
   <!-- <link name="aeva/vehicle" />
   <link name="aeva/ATLAS/sensor" />
@@ -27,53 +21,53 @@
     <origin xyz="0.112963 0.0 0.388981" rpy="0.0008 0.000004 1.569201" />
   </xacro:hesai_qt128>
 
-  <joint name="base_link_to_oak_joint" type="fixed">
+  <!-- ZED2i stereo camera (+ its IMU) on the camera mount of the chassis,
+       i.e. the pose the OAK-D used to sit at. Cameras: /zed2/*, IMU:
+       /zed2/imu, all defined in urdf/zed2i_camera.xacro. -->
+  <xacro:zed2i_camera parent="base_link">
     <origin xyz="0.178955 0 0.133373" rpy="-0.000806 -0.000004 0.0" />
+  </xacro:zed2i_camera>
+
+  <!-- IMU + magnetometer: same sensors and noise as the vl400 sentry box,
+       mounted on the IMU pad of the bunker chassis. -->
+  <link name="imu" />
+
+  <joint name="base_link_to_imu_joint" type="fixed">
+    <origin xyz="0.095502 0.03989 0.1158" rpy="0.0007927 0.000005 1.572388" />
     <parent link="base_link" />
-    <child link="oak" />
+    <child link="imu" />
   </joint>
 
-  <joint name="oak_rgb_camera_joint" type="fixed">
-    <origin xyz="0 0 0" rpy="0 0 0" />
-    <parent link="oak" />
-    <child link="oak_rgb_camera_frame" />
-  </joint>
+  <gazebo reference="imu">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <topic>/imu</topic>
+      <gz_frame_id>imu</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
 
-  <joint name="oak_rgb_camera_optical_joint" type="fixed">
-    <origin xyz="0 0 0" rpy="-1.57 0.0 -1.57" />
-    <parent link="oak_rgb_camera_frame" />
-    <child link="oak_rgb_camera_optical_frame" />
-  </joint>
+    <sensor name="mag_sensor" type="magnetometer">
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <topic>/mag</topic>
+      <gz_frame_id>imu</gz_frame_id>
+    </sensor>
+  </gazebo>
 
-  <joint name="oak_left_camera_joint" type="fixed">
-    <origin xyz="0 0.0375 0" rpy="0 0 0" />
-    <parent link="oak" />
-    <child link="oak_left_camera_frame" />
-  </joint>
-
-  <joint name="oak_left_camera_optical_joint" type="fixed">
-    <origin xyz="0 0 0" rpy="-1.57 0.0 -1.57" />
-    <parent link="oak_left_camera_frame" />
-    <child link="oak_left_camera_optical_frame" />
-  </joint>
-
-  <joint name="oak_right_camera_joint" type="fixed">
-    <origin xyz="0 -0.0375 0" rpy="0 0 0" />
-    <parent link="oak" />
-    <child link="oak_right_camera_frame" />
-  </joint>
-
-  <joint name="oak_right_camera_optical_joint" type="fixed">
-    <origin xyz="0 0 0" rpy="-1.57 0.0 -1.57" />
-    <parent link="oak_right_camera_frame" />
-    <child link="oak_right_camera_optical_frame" />
-  </joint>
-
-  <joint name="oak_imu_joint" type="fixed">
-    <origin xyz="0.0 -0.015 -0.013662" rpy="0.0 1.57 3.14" />
-    <parent link="oak" />
-    <child link="oak_imu_frame" />
-  </joint>
+  <!-- GPS / GNSS receiver on the antenna pad of the chassis. -->
+  <link name="gps" />
 
   <joint name="base_link_to_gps_joint" type="fixed">
     <origin xyz="-0.1369 -0.1365 0.19" rpy="1.570794 0.0 -1.570006" />
@@ -81,11 +75,28 @@
     <child link="gps" />
   </joint>
 
-  <joint name="base_link_to_imu_joint" type="fixed">
-    <origin xyz="0.095502 0.03989 0.1158" rpy="0.0007927 0.000005 1.572388" />
-    <parent link="base_link" />
-    <child link="imu" />
-  </joint>
+  <gazebo reference="gps">
+    <sensor name="gps_sensor" type="navsat">
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <topic>/fix</topic>
+      <gz_frame_id>gps</gz_frame_id>
+    </sensor>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+  </gazebo>
+
+  <!-- A navsat sensor is driven by this system, not by the Sensors system
+       (which only handles the rendering sensors). -->
+  <gazebo>
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+  </gazebo>
+
+  <gazebo>
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer"/>
+  </gazebo>
 
   <joint name="base_link_to_radar_1_joint" type="fixed">
     <origin xyz="0.195962 0.0 0.249656" rpy="3.140806 0.00159265 1.571586" />
