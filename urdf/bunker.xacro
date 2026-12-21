@@ -325,7 +325,7 @@
        speeds. Unlike the velocity-controlled body this replaced, the
        robot now obeys friction, mass and slope physics. -->
   <gazebo>
-    <plugin filename="gz-sim-track-controller-system" name="gz::sim::systems::TrackController">
+    <plugin filename="rugged_sim-track-controller-system" name="rugged_sim::systems::TrackController">
       <link>track_left_wheel_link</link>
       <min_velocity>-1.5</min_velocity>
       <max_velocity>1.5</max_velocity>
@@ -333,7 +333,7 @@
   </gazebo>
 
   <gazebo>
-    <plugin filename="gz-sim-track-controller-system" name="gz::sim::systems::TrackController">
+    <plugin filename="rugged_sim-track-controller-system" name="rugged_sim::systems::TrackController">
       <link>track_right_wheel_link</link>
       <min_velocity>-1.5</min_velocity>
       <max_velocity>1.5</max_velocity>

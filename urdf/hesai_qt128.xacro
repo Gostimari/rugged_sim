@@ -21,7 +21,6 @@
   <xacro:property name="hesai_qt128_base_z" value="0.0504"/>
   <xacro:property name="hesai_qt128_lasers" value="128"/>
   <xacro:property name="hesai_qt128_vfov" value="0.918047"/>   <!-- 52.6 deg -->
-  <xacro:property name="hesai_qt128_max_range" value="20.0"/>
   <xacro:property name="hesai_qt128_noise" value="0.008"/>
   <xacro:property name="hesai_qt128_mass" value="0.70"/>
   <xacro:property name="hesai_qt128_radius" value="0.0435"/>   <!-- 87 mm -->
@@ -35,7 +34,13 @@
          twice as dense on the real device: use 900 for the exact 0.4 deg
          grid (115 200 points, 4x heavier for the offscreen renderer). -->
   <xacro:property name="hesai_qt128_samples" value="450"/>
-  <xacro:property name="hesai_qt128_min_range" value="1.0"/>
+  <!-- Real QT128 (bag measurement): returns down to 0.06 m and out to
+       61 m. The old 1.0 m min clipped the steepest down-rings (0-9)
+       entirely on flat ground. Min set to 0.1 m, max to 60 m to match
+       the real sensor; horizontal resolution kept at 450 columns
+       (0.8 deg) for render performance. -->
+  <xacro:property name="hesai_qt128_min_range" value="0.1"/>
+  <xacro:property name="hesai_qt128_max_range" value="60.0"/>
 
   <!--
     The sensor: fixed joint + link (housing mesh, inertia, collision) +

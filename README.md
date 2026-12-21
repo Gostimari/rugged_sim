@@ -12,7 +12,7 @@ be simulated, selected with the `robot` launch argument:
   has no wheel links, so the tracked running gear is rebuilt in the URDF
   with the same track/cleat system as the VL400. Simulated sensors: Hesai
   QT128 lidar (`urdf/hesai_qt128.xacro`, cloud on `/hesai/points`), ZED2i
-  stereo camera + its IMU (`/zed2/*`), IMU/magnetometer (`/imu`, `/mag`)
+  stereo camera + its IMU (`/zed2/*`), IMU/magnetometer (`/imu/data`, `/mag`)
   and GPS (`/fix`). The radar frame stays geometric.
 
 ## Installation
@@ -424,7 +424,7 @@ Bridged from Gazebo (`config/bridge.yaml`):
 | `/odom` | nav_msgs/Odometry | slip-free kinematic odometry |
 | `/odom_tracked` | nav_msgs/Odometry | ground-truth odometry (incl. track slip) |
 | `/joint_states` | sensor_msgs/JointState | all robot joints |
-| `/imu` | sensor_msgs/Imu | IMU (sentry box on the vl400, IMU pad on the bunker) |
+| `/imu/data` | sensor_msgs/Imu | IMU (sentry box on the vl400, IMU pad on the bunker) |
 | `/fix` | sensor_msgs/NavSatFix | GPS (both robots) |
 | `/mag` | sensor_msgs/MagneticField | magnetometer |
 | `/clock` | rosgraph_msgs/Clock | sim time (use_sim_time) |
@@ -470,7 +470,7 @@ heading (deg) on `heading`.
   The mount joint `zed2_camera_center_joint` puts the camera at
   `xyz 0.48 0.25 0.415` on the vl400 and at `xyz 0.178955 0 0.133373` on
   the bunker (the OAK-D pad).
-- IMU: `imu_link` (vl400) / `imu` (bunker); ZED IMU: `zed2_imu_link`
+- IMU: `imu` (both robots); ZED IMU: `zed2_imu_link`
 - GPS: `gps_link` (vl400) / `gps` (bunker)
 
 ## Notes

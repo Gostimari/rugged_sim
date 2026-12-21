@@ -680,7 +680,7 @@
        wheel-spin animation; the wheels no longer touch the ground. -->
 
   <gazebo>
-    <plugin filename="gz-sim-track-controller-system" name="gz::sim::systems::TrackController">
+    <plugin filename="rugged_sim-track-controller-system" name="rugged_sim::systems::TrackController">
       <link>track_left_wheel_link</link>
       <min_velocity>-2.0</min_velocity>
       <max_velocity>2.0</max_velocity>
@@ -688,7 +688,7 @@
   </gazebo>
 
   <gazebo>
-    <plugin filename="gz-sim-track-controller-system" name="gz::sim::systems::TrackController">
+    <plugin filename="rugged_sim-track-controller-system" name="rugged_sim::systems::TrackController">
       <link>track_right_wheel_link</link>
       <min_velocity>-2.0</min_velocity>
       <max_velocity>2.0</max_velocity>
