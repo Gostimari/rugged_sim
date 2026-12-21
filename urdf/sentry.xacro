@@ -47,7 +47,7 @@
     </gazebo>
 
     <!--#########   DURO LINK (IMU) #########-->
-      <link name="imu_link">
+      <link name="imu">
         <inertial>
           <mass value="0.01"/>
           <origin xyz="0 0 0"/>
@@ -67,15 +67,22 @@
       <joint name="joint_imu" type="fixed">
         <origin xyz="0.27 0.30 0.41" rpy="-1.5707 0 0"/>
         <parent link="sentry_link"/>
-        <child link="imu_link"/>
+        <child link="imu"/>
       </joint>
 
-      <gazebo reference="imu_link">
+      <gazebo reference="imu">
+        <!-- Params measured from the real robot bag
+             (bags/2026_11_25_smoke_cannon_test): IMU 400 Hz, gyro std
+             0.0017-0.0024 rad/s, accel std 0.023-0.036 m/s^2; magnetometer
+             100 Hz, per-axis std 0.010-0.019. The real unit also shows a
+             small gyro bias (~0.001-0.002 rad/s, unit-specific) that is not
+             reproduced here; FAST_LIO estimates it online. The frame is
+             named "imu" to match the real robot. -->
         <sensor name="imu_sensor" type="imu">
           <always_on>true</always_on>
-          <update_rate>100</update_rate>
-          <topic>/imu</topic>
-          <gz_frame_id>imu_link</gz_frame_id>
+          <update_rate>400</update_rate>
+          <topic>/imu/data</topic>
+          <gz_frame_id>imu</gz_frame_id>
           <imu>
             <angular_velocity>
               <x><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></x>
@@ -83,18 +90,23 @@
               <z><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></z>
             </angular_velocity>
             <linear_acceleration>
-              <x><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></x>
-              <y><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></y>
-              <z><noise type="gaussian"><mean>0.0</mean><stddev>1.7e-2</stddev></noise></z>
+              <x><noise type="gaussian"><mean>0.0</mean><stddev>0.03</stddev></noise></x>
+              <y><noise type="gaussian"><mean>0.0</mean><stddev>0.03</stddev></noise></y>
+              <z><noise type="gaussian"><mean>0.0</mean><stddev>0.03</stddev></noise></z>
             </linear_acceleration>
           </imu>
         </sensor>
 
         <sensor name="mag_sensor" type="magnetometer">
           <always_on>true</always_on>
-          <update_rate>10</update_rate>
+          <update_rate>100</update_rate>
           <topic>/mag</topic>
-          <gz_frame_id>imu_link</gz_frame_id>
+          <gz_frame_id>imu</gz_frame_id>
+          <magnetometer>
+            <x><noise type="gaussian"><mean>0.0</mean><stddev>0.015</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0.0</mean><stddev>0.015</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0.0</mean><stddev>0.015</stddev></noise></z>
+          </magnetometer>
         </sensor>
       </gazebo>
 

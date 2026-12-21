@@ -241,7 +241,7 @@ Bridged from Gazebo (`config/bridge.yaml`):
 | `/odom` | nav_msgs/Odometry | slip-free kinematic odometry |
 | `/odom_tracked` | nav_msgs/Odometry | ground-truth odometry (incl. track slip) |
 | `/joint_states` | sensor_msgs/JointState | all robot joints |
-| `/imu` | sensor_msgs/Imu | IMU on the sentry box |
+| `/imu/data` | sensor_msgs/Imu | IMU on the sentry box |
 | `/fix` | sensor_msgs/NavSatFix | GPS |
 | `/mag` | sensor_msgs/MagneticField | magnetometer |
 | `/clock` | rosgraph_msgs/Clock | sim time (use_sim_time) |
@@ -279,7 +279,7 @@ heading (deg) on `heading`.
 
 - Livox HAP: `livox_hap_link`
 - ZED2i optical: `zed2_left_camera_optical_frame`, `zed2_right_camera_optical_frame`
-- IMU: `imu_link`; ZED IMU: `zed2_imu_link`
+- IMU: `imu`; ZED IMU: `zed2_imu_link`
 - GPS: `gps_link`
 
 ## Notes

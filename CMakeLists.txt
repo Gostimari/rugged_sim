@@ -38,6 +38,11 @@ else()
   set(GZ_PLUGIN_TARGET gz-plugin2::register)
 endif()
 
+# /usr/local may contain an older Eigen (e.g. 3.3.x installed alongside the
+# Livox SDK) that shadows the system Eigen 3.4 and breaks gz/math/eigen3.hh.
+# Prefer the system Eigen explicitly, same guard as FAST_LIO_ROS2.
+include_directories(BEFORE SYSTEM "/usr/include/eigen3")
+
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/CustomMessage.msg"
   "msg/CustomPoint.msg"
@@ -103,6 +108,31 @@ target_link_libraries(vl400-track-visual-system
 )
 
 install(TARGETS vl400-track-visual-system
+  LIBRARY DESTINATION lib
+)
+
+# Track controller: vl400_sim variant of gz::sim::systems::TrackController
+# (gz-sim10 sources, Apache 2.0, see src/track_controller/TrackController.hh).
+# Identical to the stock system while driving, but it leaves track contacts
+# untouched when the commanded velocity is zero - the stock per-step friction
+# direction override jitters on triangle-mesh terrain and shows up as
+# broadband IMU vibration at rest. Installed as
+# libvl400-track-controller-system.so, referenced by the
+# <plugin filename="vl400-track-controller-system"> blocks of
+# urdf/vl400.xacro.
+add_library(vl400-track-controller-system SHARED
+  src/track_controller/TrackController.cc)
+target_compile_features(vl400-track-controller-system PUBLIC cxx_std_17)
+target_link_libraries(vl400-track-controller-system
+  PRIVATE
+    ${GZ_SIM_TARGET}
+    ${GZ_MATH_TARGET}
+    ${GZ_MSGS_TARGET}
+    ${GZ_TRANSPORT_TARGET}
+    ${GZ_PLUGIN_TARGET}
+)
+
+install(TARGETS vl400-track-controller-system
   LIBRARY DESTINATION lib
 )
 
