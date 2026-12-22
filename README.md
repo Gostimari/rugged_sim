@@ -346,6 +346,10 @@ ros2 launch rugged_sim gazebo.launch.py \
   world:=/root/ros2_ws/src/rugged_sim/worlds/forest_ground-200-hard.world
 ```
 
+Vegetation collision: grass tufts, bushes and fir saplings have **no
+collision** — the robot drives through them. Only tree trunks (and the
+terrain) are solid.
+
 ## Fog generator
 
 Each forest world includes a `model://Fog Generator` next to the robot spawn:
@@ -413,6 +417,70 @@ ros2 launch rugged_sim gazebo.launch.py fog_intensity:=150 fog_size:=20
 # Dense Smoke
 ros2 launch rugged_sim gazebo.launch.py fog_intensity:=300 fog_size:=35
 ```
+
+### Fog effect on the lidars
+
+gz particle emitters are render-only, so lidar beams cannot see the smoke
+directly. A `FogLidarEffect` system plugin (inside `models/Fog
+Generator/model.sdf`) applies a Beer-Lambert interaction model to the
+lidar streams and republishes them on `/fogged/*` topics (pass-through
+while the emitter is off, so the topics stay alive):
+
+- **Livox HAP** (vl400): fog is applied to the depth image
+  (`/livox_hap` -> `/fogged/livox_hap`, consumed by the livox plugin via
+  its `gpu_topic`), so both `/livox_hap_points` and
+  `/livox/lidar/pointcloud2` carry the effect. Note the livox
+  `min_range:=2.2` clips smoke returns closer than 2.2 m.
+- **Hesai QT128** (bunker): `/hesai/points/points` ->
+  `/fogged/hesai/points` (bridged to ROS `/hesai/points`).
+- **ZED2i depth camera** (bunker + vl400): `/zed2/depth/image/points` ->
+  `/fogged/zed2/depth/points` (bridged to ROS
+  `zed2/point_cloud/cloud_registered`), pinhole direction recovery for
+  missed pixels. Processed multi-threaded (`<threads>` plugin param,
+  default 4) to keep the 1280x720@15Hz cloud real-time.
+- **Ouster OS1-128**: `/ouster/points/points` -> `/fogged/ouster/points`
+  (stream ready; enable the sensor in `urdf/sentry.xacro` and the bridge
+  block in `config/bridge.yaml` to use it).
+
+The model is calibrated against the real Hesai QT128 smoke-cannon bag
+(`2026_11_25_smoke_cannon_test`): with the default emitter parameters an
+engulfed sensor returns ~84% of points inside 0.3 m (bag: 82-88%), the
+valid return rate *rises* (beams that missed all geometry scatter off
+smoke too), and returns beyond a few meters are extinguished. Fog
+returns keep each point's original intensity so they blend with the
+native cloud in intensity-colored views (the bag shows smoke intensity
+comparable to surfaces).
+
+**The fog volume and density derive from the particle emitter itself**
+(`rate`, `size`, `particle_size`, `lifetime` — read from the model SDF at
+startup and updated live from the emitter command topic), so the
+`fog_intensity` / `fog_size` launch presets retune the lidar effect
+automatically: more particles per second or smaller puffs give a denser
+effect, a larger cloud gives a thinner one. The density is **graded**
+(full in an inner core, smoothstep ramp to zero at the volume faces), so
+driving into the smoke thickens gradually instead of hitting a hard
+wall, and the effect volume matches the visual emission volume.
+
+Placement still controls the pattern: generator **centered on the
+robot** -> full whiteout ball at ~0.1-0.3 m; generator **to one side** ->
+the sector facing the fog returns from the smoke while the opposite
+sector stays clearer; **far away** -> looking into the bank gives
+returns from the fog volume ahead.
+
+Tuning knobs (plugin block in `models/Fog Generator/model.sdf`):
+`sigma_scale` (multiplier on the emitter-derived density, default 1.0 =
+bag-calibrated), `core_fraction` (fraction of the volume that keeps full
+density before the soft-edge ramp, default 0.75; lower = wider, earlier
+onset), `volume_scale` (shrinks/grows the effect volume relative to the
+emitter size to align the effect boundary with the perceived visual
+smoke edge, default 1.0 = emission volume), `box_offset` (volume center
+offset from the generator model), `backscatter_intensity` (fog return
+intensity; default -1 = keep each point's original intensity so fog
+points blend with the native cloud in intensity-colored views; >= 0
+overrides with a fixed value), `min_transmission` (drop threshold for
+attenuated surface returns). The emitter's own `rate` / `size` /
+`particle_size` / `lifetime` in the same file are the primary density
+controls.
 
 ## ROS topics
 

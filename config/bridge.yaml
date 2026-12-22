@@ -81,9 +81,11 @@
 #   gz_type_name: "gz.msgs.LaserScan"
 #   direction: GZ_TO_ROS
 
-# Raw gz-sim raycast cloud of the Livox HAP sensor (the resampled
-# Livox-pattern cloud is published directly by the livox plugin on
-# /livox/lidar/pointcloud2, no bridge needed for it).
+# Raw gz-sim raycast cloud of the Livox HAP sensor. The fog is applied
+# upstream at the depth-image level (FogLidarEffect scan stream on
+# /livox_hap -> /fogged/livox_hap, consumed by the livox plugin via its
+# gpu_topic), so this cloud already carries the fog effect - no separate
+# /fogged cloud topic is needed for the livox.
 - ros_topic_name: "livox_hap_points"
   gz_topic_name: "/livox_hap/points"
   ros_type_name: "sensor_msgs/msg/PointCloud2"
@@ -91,7 +93,7 @@
   direction: GZ_TO_ROS
 
 # Ouster OS1-128 point cloud (native gz-sim sensor, urdf/os1_128.urdf.xacro)
-# - gz_topic_name: "/ouster/points/points"
+# - gz_topic_name: "/fogged/ouster/points"
 #   ros_topic_name: "/ouster/points"
 #   gz_type_name: "gz.msgs.PointCloudPacked"
 #   ros_type_name: "sensor_msgs/msg/PointCloud2"
@@ -104,12 +106,10 @@
 #   direction: GZ_TO_ROS
 
 # Hesai QT128 point cloud (native gz-sim sensor, urdf/hesai_qt128.xacro,
-# mounted on the bunker by urdf/bunker_sensors.xacro).
-# gz-sim publishes the sensor's clouds as <sensor topic>/points
-# (PointCloudPacked) and a laser scan on the sensor topic itself, so the
-# cloud has to be bridged from "/hesai/points/points".
+# mounted on the bunker by urdf/bunker_sensors.xacro), fog-processed by the
+# FogLidarEffect plugin on /fogged/hesai/points.
 - ros_topic_name: "hesai/points"
-  gz_topic_name: "/hesai/points/points"
+  gz_topic_name: "/fogged/hesai/points"
   ros_type_name: "sensor_msgs/msg/PointCloud2"
   gz_type_name: "gz.msgs.PointCloudPacked"
   direction: GZ_TO_ROS
@@ -169,8 +169,12 @@
   gz_type_name: "gz.msgs.CameraInfo"
   direction: GZ_TO_ROS
 
+# Depth cloud is fog-processed by the FogLidarEffect plugin
+# (/zed2/depth/image/points -> /fogged/zed2/depth/points, pass-through
+# while the emitter is off), so the depth camera reacts to smoke like
+# the lidars.
 - ros_topic_name: "zed2/point_cloud/cloud_registered"
-  gz_topic_name: "/zed2/depth/image/points"
+  gz_topic_name: "/fogged/zed2/depth/points"
   ros_type_name: "sensor_msgs/msg/PointCloud2"
   gz_type_name: "gz.msgs.PointCloudPacked"
   direction: GZ_TO_ROS

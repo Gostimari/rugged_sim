@@ -171,6 +171,30 @@ install(TARGETS rugged_sim-track-controller-system
   LIBRARY DESTINATION lib
 )
 
+# Fog-lidar interaction: model-attached system plugin inside the Fog
+# Generator model (models/Fog Generator/model.sdf). Applies a Beer-Lambert
+# smoke interaction model to lidar streams (LaserScan depth images and
+# PointCloudPacked clouds) and republishes them on /fogged/* topics,
+# pass-through while the emitter is off. Installed as
+# libfog-lidar-effect-system.so.
+add_library(fog-lidar-effect-system SHARED
+  src/fog_effect/fog_model.cpp
+  src/fog_effect/fog_lidar_effect.cc)
+target_compile_features(fog-lidar-effect-system PUBLIC cxx_std_17)
+target_include_directories(fog-lidar-effect-system PRIVATE include)
+target_link_libraries(fog-lidar-effect-system
+  PRIVATE
+    ${GZ_SIM_TARGET}
+    ${GZ_MATH_TARGET}
+    ${GZ_MSGS_TARGET}
+    ${GZ_TRANSPORT_TARGET}
+    ${GZ_PLUGIN_TARGET}
+)
+
+install(TARGETS fog-lidar-effect-system
+  LIBRARY DESTINATION lib
+)
+
 install(DIRECTORY
   launch
   worlds

@@ -147,7 +147,7 @@
              samples x hz = point_rate = output points per second. -->
         <plugin filename="liblivox_laser_simulation.so"
                 name="livox_laser_simulation::LivoxLidarSystem">
-          <gpu_topic>${topic}</gpu_topic>
+          <gpu_topic>/fogged${topic}</gpu_topic>
           <csv_file_name>${csv}</csv_file_name>
           <samples>${samples}</samples>
           <downsample>${downsample}</downsample>

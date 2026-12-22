@@ -192,6 +192,2978 @@
             <scale>1.006 1.006 1.006</scale>
         </include>
 
+        <!-- BEGIN GENERATED VEGETATION (scripts/densify_world.py) -->
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_101</name>
+            <pose>-1.1419 -12.8353 2.2652 0.0223 0.0163 5.2292</pose>
+            <scale>1.001 1.001 1.001</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_102</name>
+            <pose>14.3239 -5.2885 3.0229 0.0261 0.0067 1.2561</pose>
+            <scale>0.886 0.886 0.886</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_103</name>
+            <pose>7.7480 9.6428 3.3570 -0.0141 -0.0192 0.8784</pose>
+            <scale>1.512 1.512 1.512</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_104</name>
+            <pose>-18.1171 7.9149 2.8177 -0.0505 -0.0100 3.9881</pose>
+            <scale>0.568 0.568 0.568</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_105</name>
+            <pose>2.5182 2.7827 2.4346 -0.0105 -0.0139 1.3483</pose>
+            <scale>0.526 0.526 0.526</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_106</name>
+            <pose>-10.2750 -9.7011 2.3740 -0.0128 0.0048 4.1740</pose>
+            <scale>0.615 0.615 0.615</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_107</name>
+            <pose>-4.3998 14.7590 2.2510 -0.0109 -0.0115 4.5387</pose>
+            <scale>1.267 1.267 1.267</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_108</name>
+            <pose>9.2271 -2.5307 2.6499 -0.0127 -0.0024 2.2733</pose>
+            <scale>0.914 0.914 0.914</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_109</name>
+            <pose>21.7092 19.2033 3.3222 -0.0113 0.0390 4.8930</pose>
+            <scale>0.625 0.625 0.625</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_110</name>
+            <pose>-10.7046 -18.9696 2.3558 0.0252 -0.0518 1.9224</pose>
+            <scale>0.676 0.676 0.676</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_111</name>
+            <pose>3.7233 -15.1917 3.4741 0.0022 -0.0159 2.7149</pose>
+            <scale>1.057 1.057 1.057</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_112</name>
+            <pose>7.0428 -19.5311 3.6659 0.0066 0.0408 2.0726</pose>
+            <scale>0.554 0.554 0.554</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_113</name>
+            <pose>19.9806 3.8099 4.5281 0.0191 -0.0067 6.0228</pose>
+            <scale>0.904 0.904 0.904</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_114</name>
+            <pose>-22.4842 15.3357 3.8996 -0.0048 -0.0311 0.6822</pose>
+            <scale>0.674 0.674 0.674</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_115</name>
+            <pose>19.5526 -12.6799 1.6033 -0.0218 0.0600 5.2137</pose>
+            <scale>0.459 0.459 0.459</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_116</name>
+            <pose>-21.3892 -3.0504 1.7197 0.0052 0.0474 5.5970</pose>
+            <scale>0.698 0.698 0.698</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_117</name>
+            <pose>-8.6513 12.7846 3.7006 0.0332 0.0129 4.6922</pose>
+            <scale>0.615 0.615 0.615</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_118</name>
+            <pose>-11.1644 20.5302 2.9242 0.0495 0.0517 0.9631</pose>
+            <scale>1.296 1.296 1.296</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_119</name>
+            <pose>14.2939 10.1241 3.8195 0.0009 -0.0145 1.8909</pose>
+            <scale>0.635 0.635 0.635</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_120</name>
+            <pose>19.9660 -22.3316 2.2112 0.0053 -0.0325 0.8818</pose>
+            <scale>0.967 0.967 0.967</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_121</name>
+            <pose>13.9504 -12.5659 1.9342 -0.0319 -0.0159 2.3511</pose>
+            <scale>0.959 0.959 0.959</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_122</name>
+            <pose>11.5627 14.8787 3.5984 -0.0351 -0.0110 0.9184</pose>
+            <scale>0.832 0.832 0.832</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_123</name>
+            <pose>-16.7380 19.7856 3.0756 -0.0113 -0.0040 0.7256</pose>
+            <scale>0.491 0.491 0.491</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_124</name>
+            <pose>-22.5060 -20.8964 2.3401 -0.0167 0.0141 4.2771</pose>
+            <scale>1.270 1.270 1.270</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_125</name>
+            <pose>-14.9696 -12.3730 2.9037 0.0472 0.0116 0.3095</pose>
+            <scale>0.512 0.512 0.512</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_126</name>
+            <pose>6.5595 -10.9762 3.8418 -0.0527 0.0098 1.4613</pose>
+            <scale>0.485 0.485 0.485</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_127</name>
+            <pose>-6.2269 -6.2796 1.8456 -0.0018 -0.0316 1.8653</pose>
+            <scale>0.898 0.898 0.898</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_128</name>
+            <pose>-0.8972 -8.0670 2.5785 0.0523 0.0132 5.0541</pose>
+            <scale>1.414 1.414 1.414</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_129</name>
+            <pose>16.9538 -17.2912 1.5038 0.0225 0.0546 0.5309</pose>
+            <scale>0.604 0.604 0.604</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_130</name>
+            <pose>4.4031 13.2833 2.7437 -0.0304 0.0010 3.7076</pose>
+            <scale>1.039 1.039 1.039</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_131</name>
+            <pose>-15.4493 3.0527 1.9827 -0.0600 0.0091 4.7999</pose>
+            <scale>0.593 0.593 0.593</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_132</name>
+            <pose>14.0645 -0.3688 3.5038 -0.0177 0.0177 0.7358</pose>
+            <scale>0.600 0.600 0.600</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_133</name>
+            <pose>18.7232 12.3390 3.8085 -0.0259 -0.0044 0.9903</pose>
+            <scale>0.518 0.518 0.518</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_134</name>
+            <pose>-9.6181 -1.9482 1.4024 0.0132 0.0157 4.9090</pose>
+            <scale>0.561 0.561 0.561</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_135</name>
+            <pose>23.4579 7.7872 5.2075 0.0228 0.0069 0.1822</pose>
+            <scale>0.613 0.613 0.613</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_136</name>
+            <pose>14.1453 20.1064 2.8067 0.0327 0.0398 0.2523</pose>
+            <scale>0.643 0.643 0.643</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_137</name>
+            <pose>9.8655 22.5696 2.7433 0.0118 -0.0312 0.2661</pose>
+            <scale>0.603 0.603 0.603</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_138</name>
+            <pose>2.3098 -3.2233 3.0681 0.0600 0.0067 4.6289</pose>
+            <scale>0.607 0.607 0.607</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_139</name>
+            <pose>-6.0037 -16.2802 1.7347 -0.0451 -0.0600 6.0220</pose>
+            <scale>1.440 1.440 1.440</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_140</name>
+            <pose>23.0451 -16.8450 1.4036 -0.0133 0.0437 4.7459</pose>
+            <scale>0.562 0.562 0.562</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_141</name>
+            <pose>-22.3333 20.0906 3.0858 0.0056 -0.0434 0.0460</pose>
+            <scale>0.934 0.934 0.934</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_142</name>
+            <pose>-2.8158 2.4959 2.6990 0.0483 -0.0367 1.8110</pose>
+            <scale>0.996 0.996 0.996</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_143</name>
+            <pose>-5.9830 -21.2112 2.4797 0.0071 -0.0427 4.8614</pose>
+            <scale>0.477 0.477 0.477</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_144</name>
+            <pose>0.6876 8.3325 2.5390 -0.0160 -0.0123 4.2199</pose>
+            <scale>0.457 0.457 0.457</scale>
+        </include>
+        <include>
+            <uri>model://tree/tree</uri>
+            <name>tree_145</name>
+            <pose>23.4409 -9.5710 2.0866 -0.0043 0.0185 6.2680</pose>
+            <scale>0.552 0.552 0.552</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_a</uri>
+            <name>sapling_1</name>
+            <pose>9.4414 4.4750 3.2794 -0.0156 0.0739 0.8443</pose>
+            <scale>1.035 1.035 1.035</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_b</uri>
+            <name>sapling_2</name>
+            <pose>-14.0070 -22.6696 2.6475 0.0071 0.0485 2.6413</pose>
+            <scale>1.072 1.072 1.072</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_c</uri>
+            <name>sapling_3</name>
+            <pose>21.5828 11.8423 4.2972 -0.0137 -0.0033 1.4772</pose>
+            <scale>1.125 1.125 1.125</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_a</uri>
+            <name>sapling_4</name>
+            <pose>-8.2089 19.2260 3.2106 -0.0800 0.0314 4.1057</pose>
+            <scale>1.118 1.118 1.118</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_b</uri>
+            <name>sapling_5</name>
+            <pose>-9.4290 -12.1555 2.3568 0.0140 0.0800 3.5279</pose>
+            <scale>0.993 0.993 0.993</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_c</uri>
+            <name>sapling_6</name>
+            <pose>13.7228 13.3397 4.0693 0.0250 0.0501 4.2386</pose>
+            <scale>1.063 1.063 1.063</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_a</uri>
+            <name>sapling_7</name>
+            <pose>13.5167 -14.7966 2.2974 0.0599 -0.0184 6.0026</pose>
+            <scale>1.137 1.137 1.137</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_b</uri>
+            <name>sapling_8</name>
+            <pose>0.5984 -3.1503 3.7935 -0.0800 -0.0331 0.2581</pose>
+            <scale>0.822 0.822 0.822</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_c</uri>
+            <name>sapling_9</name>
+            <pose>-11.9349 -20.4201 3.0075 -0.0080 0.0445 0.3202</pose>
+            <scale>1.073 1.073 1.073</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_a</uri>
+            <name>sapling_10</name>
+            <pose>-18.2548 -5.4283 2.6924 -0.0390 -0.0364 1.8980</pose>
+            <scale>0.836 0.836 0.836</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_b</uri>
+            <name>sapling_11</name>
+            <pose>-4.9761 -3.9193 2.3315 0.0281 -0.0414 0.0077</pose>
+            <scale>0.801 0.801 0.801</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_c</uri>
+            <name>sapling_12</name>
+            <pose>-7.8446 -3.2276 1.8618 -0.0409 -0.0038 2.0263</pose>
+            <scale>1.268 1.268 1.268</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_a</uri>
+            <name>sapling_13</name>
+            <pose>-12.1033 -0.9464 1.7909 0.0584 0.0113 5.8458</pose>
+            <scale>1.210 1.210 1.210</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_b</uri>
+            <name>sapling_14</name>
+            <pose>9.9432 -16.4287 3.2765 -0.0075 0.0111 0.0582</pose>
+            <scale>0.828 0.828 0.828</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_c</uri>
+            <name>sapling_15</name>
+            <pose>-18.3004 5.6470 2.0373 0.0475 -0.0408 5.3372</pose>
+            <scale>0.945 0.945 0.945</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_a</uri>
+            <name>sapling_16</name>
+            <pose>5.5986 -15.8511 3.7476 -0.0357 0.0005 5.7730</pose>
+            <scale>1.264 1.264 1.264</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_b</uri>
+            <name>sapling_17</name>
+            <pose>-2.1405 4.8609 2.6869 0.0454 -0.0368 2.0006</pose>
+            <scale>1.391 1.391 1.391</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_c</uri>
+            <name>sapling_18</name>
+            <pose>-13.3313 -4.0408 1.8182 0.0255 0.0136 2.1770</pose>
+            <scale>0.991 0.991 0.991</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_a</uri>
+            <name>sapling_19</name>
+            <pose>-22.6054 -15.7221 3.3784 0.0673 0.0692 1.9927</pose>
+            <scale>1.235 1.235 1.235</scale>
+        </include>
+        <include>
+            <uri>model://fir_sapling/fir_sapling_b</uri>
+            <name>sapling_20</name>
+            <pose>18.3309 4.4100 4.4046 0.0081 -0.0437 1.0866</pose>
+            <scale>0.876 0.876 0.876</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_1</name>
+            <pose>23.1750 3.9780 5.0166 0.0124 0.0022 3.3690</pose>
+            <scale>0.963 0.963 0.963</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_2</name>
+            <pose>-21.1256 4.4447 1.6373 0.0196 -0.0893 0.1141</pose>
+            <scale>1.047 1.047 1.047</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_3</name>
+            <pose>4.4985 -12.6298 3.5986 0.0019 -0.0423 3.4780</pose>
+            <scale>1.337 1.337 1.337</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_4</name>
+            <pose>-4.8802 8.3482 2.4423 0.0550 -0.0066 6.1790</pose>
+            <scale>1.263 1.263 1.263</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_5</name>
+            <pose>-3.7942 0.6854 3.2062 -0.0289 0.0126 2.5633</pose>
+            <scale>0.906 0.906 0.906</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_6</name>
+            <pose>-19.0786 18.3139 3.5147 0.0122 0.0137 6.0416</pose>
+            <scale>1.098 1.098 1.098</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_7</name>
+            <pose>16.8722 19.3914 2.9888 -0.1000 -0.0931 5.5189</pose>
+            <scale>1.006 1.006 1.006</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_8</name>
+            <pose>11.3607 10.8634 3.9231 0.0781 -0.0564 5.6798</pose>
+            <scale>1.291 1.291 1.291</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_9</name>
+            <pose>17.1819 14.0106 3.6663 0.0714 0.0919 0.1454</pose>
+            <scale>0.950 0.950 0.950</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_10</name>
+            <pose>22.5236 -5.7742 3.4791 -0.0047 0.0066 2.0052</pose>
+            <scale>1.260 1.260 1.260</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_11</name>
+            <pose>5.1108 3.8065 2.5322 0.0484 -0.0181 2.9383</pose>
+            <scale>1.105 1.105 1.105</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_12</name>
+            <pose>-14.2531 -5.7713 2.1927 0.0007 0.0168 4.3012</pose>
+            <scale>1.097 1.097 1.097</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_13</name>
+            <pose>-7.5445 21.3802 2.8727 -0.0721 -0.0029 5.5357</pose>
+            <scale>1.022 1.022 1.022</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_14</name>
+            <pose>-10.4287 -14.0019 2.1295 -0.0203 -0.0292 1.6301</pose>
+            <scale>0.993 0.993 0.993</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_15</name>
+            <pose>-21.3769 -0.8699 1.4304 0.0032 -0.0946 0.6955</pose>
+            <scale>1.380 1.380 1.380</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_16</name>
+            <pose>12.4458 17.7054 3.2382 0.0474 -0.0556 5.9879</pose>
+            <scale>1.351 1.351 1.351</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_17</name>
+            <pose>-20.1244 -17.0237 3.0337 -0.0216 -0.1000 5.3143</pose>
+            <scale>1.052 1.052 1.052</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_18</name>
+            <pose>-15.9653 16.5409 3.9866 -0.0431 0.0239 2.3326</pose>
+            <scale>1.192 1.192 1.192</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_19</name>
+            <pose>-4.4718 12.2207 2.2483 0.0794 -0.0311 0.7581</pose>
+            <scale>1.286 1.286 1.286</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_20</name>
+            <pose>18.6177 -18.7814 1.7411 -0.0538 -0.0376 2.5985</pose>
+            <scale>1.032 1.032 1.032</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_21</name>
+            <pose>9.8815 16.5127 3.5499 -0.0481 0.0265 1.5608</pose>
+            <scale>1.337 1.337 1.337</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_22</name>
+            <pose>-17.3075 -17.5938 2.8109 0.0583 0.0824 1.0278</pose>
+            <scale>1.376 1.376 1.376</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_23</name>
+            <pose>-11.6003 -22.0874 2.8983 0.0106 0.0443 3.8210</pose>
+            <scale>0.959 0.959 0.959</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_24</name>
+            <pose>-1.6443 -4.6788 3.4889 0.0168 -0.1000 5.1416</pose>
+            <scale>1.166 1.166 1.166</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_25</name>
+            <pose>11.3559 -1.4683 3.0407 0.0239 -0.0581 0.3148</pose>
+            <scale>0.976 0.976 0.976</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_26</name>
+            <pose>5.7673 11.7894 3.1896 0.0808 0.0066 2.7520</pose>
+            <scale>1.297 1.297 1.297</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_27</name>
+            <pose>6.5336 -23.3915 4.3838 -0.0128 -0.0371 2.8793</pose>
+            <scale>1.397 1.397 1.397</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_large</uri>
+            <name>bush_28</name>
+            <pose>19.8271 -8.4996 2.3188 0.0552 -0.0206 3.7680</pose>
+            <scale>1.263 1.263 1.263</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_medium</uri>
+            <name>bush_29</name>
+            <pose>23.1150 1.4764 4.5220 0.0435 0.0740 2.3018</pose>
+            <scale>1.230 1.230 1.230</scale>
+        </include>
+        <include>
+            <uri>model://bush/bush_small</uri>
+            <name>bush_30</name>
+            <pose>11.2100 -4.5524 3.1927 0.0383 0.0061 5.6994</pose>
+            <scale>1.181 1.181 1.181</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_1</name>
+            <pose>-3.7929 6.9124 2.6306 -0.0332 0.0507 0.7905</pose>
+            <scale>1.074 1.074 1.074</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_2</name>
+            <pose>-19.1890 7.8720 3.1900 0.0605 0.0303 2.0518</pose>
+            <scale>1.324 1.324 1.324</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_3</name>
+            <pose>-14.2029 13.0731 5.7017 -0.0836 -0.0817 0.8128</pose>
+            <scale>1.489 1.489 1.489</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_4</name>
+            <pose>-10.5678 -16.9832 2.2118 0.0272 0.0253 1.2725</pose>
+            <scale>1.027 1.027 1.027</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_5</name>
+            <pose>1.9777 9.4654 2.8741 -0.1600 0.0029 3.9300</pose>
+            <scale>1.562 1.562 1.562</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_6</name>
+            <pose>-8.4369 22.3780 2.8977 -0.0400 0.0388 2.5137</pose>
+            <scale>1.120 1.120 1.120</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_7</name>
+            <pose>17.6301 5.1807 4.2378 0.0645 0.0542 2.0245</pose>
+            <scale>1.155 1.155 1.155</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_8</name>
+            <pose>2.0938 -0.4783 2.9996 -0.0610 -0.0687 5.7345</pose>
+            <scale>1.306 1.306 1.306</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_9</name>
+            <pose>19.9221 16.1362 3.9217 -0.0993 -0.0163 4.7915</pose>
+            <scale>1.583 1.583 1.583</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_10</name>
+            <pose>-0.9114 -2.0467 3.7291 0.0120 0.0329 1.6199</pose>
+            <scale>0.992 0.992 0.992</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_11</name>
+            <pose>4.0402 -4.2308 3.3307 -0.0365 0.0906 1.0537</pose>
+            <scale>0.975 0.975 0.975</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_12</name>
+            <pose>-23.1472 -7.7019 2.8596 0.1156 -0.0062 4.8653</pose>
+            <scale>1.438 1.438 1.438</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_13</name>
+            <pose>23.4346 -14.4482 1.6459 0.1055 0.1600 5.8616</pose>
+            <scale>0.923 0.923 0.923</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_14</name>
+            <pose>22.5986 -20.2269 2.0839 0.0346 0.0050 5.5597</pose>
+            <scale>0.910 0.910 0.910</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_15</name>
+            <pose>7.6823 -18.2433 3.6949 0.0523 -0.0221 3.4695</pose>
+            <scale>1.466 1.466 1.466</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_16</name>
+            <pose>0.0360 8.7497 2.6418 -0.0525 0.0981 0.5982</pose>
+            <scale>1.322 1.322 1.322</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_17</name>
+            <pose>10.7086 22.4032 3.0441 0.0904 0.0491 0.3231</pose>
+            <scale>1.055 1.055 1.055</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_18</name>
+            <pose>8.0964 -6.8931 3.7975 -0.1085 -0.0636 2.6180</pose>
+            <scale>1.430 1.430 1.430</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_19</name>
+            <pose>-8.3874 11.6946 3.7869 -0.0922 -0.0192 0.9042</pose>
+            <scale>1.441 1.441 1.441</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_20</name>
+            <pose>17.8162 -18.9835 1.8894 0.0282 -0.0791 0.3318</pose>
+            <scale>0.923 0.923 0.923</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_21</name>
+            <pose>-23.4756 -2.9931 1.9447 -0.0147 -0.0216 5.1719</pose>
+            <scale>1.420 1.420 1.420</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_22</name>
+            <pose>-15.6040 -16.5974 2.9728 -0.0715 -0.0210 5.1472</pose>
+            <scale>1.489 1.489 1.489</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_23</name>
+            <pose>-19.1405 -4.9594 2.4382 0.0049 0.0030 3.1678</pose>
+            <scale>1.390 1.390 1.390</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_24</name>
+            <pose>-6.2085 -13.1981 1.9426 0.0012 0.0552 0.5402</pose>
+            <scale>0.967 0.967 0.967</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_25</name>
+            <pose>-15.2143 -15.2587 2.7894 0.0147 0.0770 0.8621</pose>
+            <scale>1.458 1.458 1.458</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_26</name>
+            <pose>7.2164 -2.4097 2.8085 0.0001 0.1178 5.4843</pose>
+            <scale>1.114 1.114 1.114</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_27</name>
+            <pose>-14.4619 -13.1225 2.9872 -0.0204 -0.1206 3.5589</pose>
+            <scale>1.325 1.325 1.325</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_28</name>
+            <pose>2.3927 15.4417 2.8943 -0.0329 -0.0291 3.7797</pose>
+            <scale>1.368 1.368 1.368</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_29</name>
+            <pose>-0.6490 -11.2713 2.5445 -0.0068 -0.1280 3.5263</pose>
+            <scale>1.135 1.135 1.135</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_30</name>
+            <pose>1.0302 -8.7068 3.2900 -0.0640 0.0506 0.0067</pose>
+            <scale>1.251 1.251 1.251</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_31</name>
+            <pose>-13.5230 18.5420 3.5671 0.0490 -0.0113 2.9528</pose>
+            <scale>1.317 1.317 1.317</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_32</name>
+            <pose>-20.7041 -13.3866 3.0939 -0.0982 -0.0741 1.3452</pose>
+            <scale>1.269 1.269 1.269</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_33</name>
+            <pose>-18.8396 -13.7717 3.1058 0.0336 -0.0082 5.4053</pose>
+            <scale>1.138 1.138 1.138</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_34</name>
+            <pose>-8.4413 -6.5443 1.8920 0.1600 0.0238 3.8358</pose>
+            <scale>0.844 0.844 0.844</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_35</name>
+            <pose>20.1943 -18.8079 1.8466 -0.1448 -0.1600 0.7664</pose>
+            <scale>0.886 0.886 0.886</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_36</name>
+            <pose>16.5620 11.9508 4.0601 0.0329 0.0626 0.2776</pose>
+            <scale>1.456 1.456 1.456</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_37</name>
+            <pose>-4.6405 -8.2750 2.2488 0.0448 0.0453 1.0703</pose>
+            <scale>1.559 1.559 1.559</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_38</name>
+            <pose>22.4958 -0.0639 3.9661 -0.1600 0.0069 2.4977</pose>
+            <scale>1.195 1.195 1.195</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_39</name>
+            <pose>3.9834 -17.4815 3.9040 0.0495 0.1242 5.4421</pose>
+            <scale>1.057 1.057 1.057</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_40</name>
+            <pose>4.1986 -6.6424 3.9590 0.0836 0.0054 5.8231</pose>
+            <scale>1.127 1.127 1.127</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_41</name>
+            <pose>20.3406 -5.0999 3.3779 0.0774 0.1213 2.9017</pose>
+            <scale>1.063 1.063 1.063</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_42</name>
+            <pose>7.4614 2.5568 2.7872 0.0620 -0.0031 0.5946</pose>
+            <scale>1.057 1.057 1.057</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_43</name>
+            <pose>-15.6951 10.4863 5.0320 0.0637 -0.0358 4.7472</pose>
+            <scale>1.111 1.111 1.111</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_44</name>
+            <pose>-11.4011 15.3591 4.2493 0.0520 0.0475 0.3303</pose>
+            <scale>1.542 1.542 1.542</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_45</name>
+            <pose>20.9394 -5.0532 3.5168 -0.0499 0.0019 0.2422</pose>
+            <scale>1.539 1.539 1.539</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_46</name>
+            <pose>8.4797 2.9454 2.9689 0.0955 -0.1600 3.1191</pose>
+            <scale>0.821 0.821 0.821</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_47</name>
+            <pose>-1.6094 -23.2428 3.4114 -0.1061 -0.0019 2.3440</pose>
+            <scale>1.429 1.429 1.429</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_48</name>
+            <pose>3.0587 -10.7939 3.5382 -0.0316 -0.1600 3.3709</pose>
+            <scale>0.928 0.928 0.928</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_49</name>
+            <pose>21.8745 21.7883 3.3546 -0.0926 -0.0772 5.5176</pose>
+            <scale>1.485 1.485 1.485</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_50</name>
+            <pose>-5.9002 -18.7480 2.2934 0.0603 -0.0201 6.1710</pose>
+            <scale>1.449 1.449 1.449</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_51</name>
+            <pose>5.0389 -3.5260 3.1473 -0.0278 -0.0944 4.9936</pose>
+            <scale>1.096 1.096 1.096</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_52</name>
+            <pose>15.8727 -10.1333 2.3053 0.1469 -0.0162 3.2701</pose>
+            <scale>1.043 1.043 1.043</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_53</name>
+            <pose>-1.7072 8.9360 2.3123 -0.0449 -0.0018 3.8875</pose>
+            <scale>0.931 0.931 0.931</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_54</name>
+            <pose>-21.6155 -1.7988 1.7081 -0.1271 -0.0099 1.1842</pose>
+            <scale>1.218 1.218 1.218</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_55</name>
+            <pose>-7.3254 -18.9499 2.3409 0.0216 0.0330 6.1224</pose>
+            <scale>1.558 1.558 1.558</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_56</name>
+            <pose>-19.7054 7.1285 2.6440 -0.0171 -0.0638 2.7085</pose>
+            <scale>1.497 1.497 1.497</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_57</name>
+            <pose>-21.8128 1.6262 1.3441 0.1600 0.0261 4.4347</pose>
+            <scale>1.595 1.595 1.595</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_58</name>
+            <pose>-9.3171 18.9405 3.4618 0.0450 -0.1034 0.7383</pose>
+            <scale>0.836 0.836 0.836</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_59</name>
+            <pose>-20.6883 15.7313 4.0510 -0.0301 -0.0406 3.5654</pose>
+            <scale>0.925 0.925 0.925</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_60</name>
+            <pose>-4.8300 -2.5842 2.5453 -0.1387 0.0690 1.1898</pose>
+            <scale>0.850 0.850 0.850</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_61</name>
+            <pose>-10.0558 21.8255 2.9308 0.0997 0.0768 5.2152</pose>
+            <scale>0.875 0.875 0.875</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_62</name>
+            <pose>22.3672 16.0813 4.3319 -0.0019 0.0292 3.4286</pose>
+            <scale>1.555 1.555 1.555</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_63</name>
+            <pose>2.0443 18.7493 2.8643 0.0981 -0.1600 2.8677</pose>
+            <scale>1.577 1.577 1.577</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_64</name>
+            <pose>-5.3420 -6.5048 2.1649 0.0999 -0.0869 4.9001</pose>
+            <scale>1.113 1.113 1.113</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_65</name>
+            <pose>-2.5346 20.2422 2.6097 -0.0434 0.0370 1.2932</pose>
+            <scale>1.290 1.290 1.290</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_66</name>
+            <pose>22.3596 -13.2209 1.7461 0.0460 -0.1128 1.4851</pose>
+            <scale>1.213 1.213 1.213</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_67</name>
+            <pose>-21.1915 -16.2807 3.3573 -0.0465 0.0556 5.7331</pose>
+            <scale>0.851 0.851 0.851</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_68</name>
+            <pose>1.7493 5.9215 2.9308 -0.0335 0.1600 5.4295</pose>
+            <scale>0.961 0.961 0.961</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_69</name>
+            <pose>21.0956 -7.1487 2.6548 0.1600 0.0796 5.9420</pose>
+            <scale>0.872 0.872 0.872</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_70</name>
+            <pose>-5.7194 12.7263 2.4064 0.0312 0.1121 4.1041</pose>
+            <scale>1.232 1.232 1.232</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_71</name>
+            <pose>8.1241 -3.0663 2.9469 0.0524 0.0596 5.8853</pose>
+            <scale>0.983 0.983 0.983</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_72</name>
+            <pose>-14.6685 -18.4563 3.2222 0.0190 -0.0067 2.7437</pose>
+            <scale>1.198 1.198 1.198</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_73</name>
+            <pose>23.2563 -0.6448 3.6165 -0.0532 0.0288 3.7257</pose>
+            <scale>1.182 1.182 1.182</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_74</name>
+            <pose>-12.7855 6.4676 4.4294 0.1600 0.1213 5.6345</pose>
+            <scale>0.841 0.841 0.841</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_75</name>
+            <pose>-1.1486 -20.6645 3.2090 -0.0084 -0.0316 2.6903</pose>
+            <scale>1.458 1.458 1.458</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_76</name>
+            <pose>6.4830 16.7428 3.3122 0.1428 0.0286 4.2214</pose>
+            <scale>1.305 1.305 1.305</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_77</name>
+            <pose>21.6476 -6.0671 3.5583 0.0791 0.0032 4.6280</pose>
+            <scale>1.140 1.140 1.140</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_78</name>
+            <pose>-1.8937 -13.3717 2.4655 0.0088 0.0900 3.9385</pose>
+            <scale>1.396 1.396 1.396</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_79</name>
+            <pose>11.6217 18.5503 3.3092 0.1600 -0.1166 0.9703</pose>
+            <scale>1.018 1.018 1.018</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_80</name>
+            <pose>-14.2097 -9.8075 3.2916 0.0092 0.0264 4.4495</pose>
+            <scale>1.224 1.224 1.224</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_81</name>
+            <pose>-15.2665 -6.6889 2.9002 0.0263 0.0143 1.9373</pose>
+            <scale>1.183 1.183 1.183</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_82</name>
+            <pose>-17.5180 2.3613 1.6336 -0.0283 -0.0883 4.9148</pose>
+            <scale>1.364 1.364 1.364</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_83</name>
+            <pose>-2.4327 15.0662 2.5625 0.1060 0.0264 2.9373</pose>
+            <scale>0.993 0.993 0.993</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_84</name>
+            <pose>-5.0732 -12.1764 1.9739 0.1598 0.0106 0.8224</pose>
+            <scale>1.401 1.401 1.401</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_85</name>
+            <pose>-2.8754 -9.2607 2.3752 -0.1346 0.0168 5.8434</pose>
+            <scale>1.095 1.095 1.095</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_86</name>
+            <pose>-0.0972 6.7209 2.7912 -0.1014 -0.1600 5.5906</pose>
+            <scale>1.494 1.494 1.494</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_87</name>
+            <pose>19.2046 13.6982 3.9425 0.0959 -0.0136 2.9983</pose>
+            <scale>1.169 1.169 1.169</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_88</name>
+            <pose>-0.2672 -4.3540 4.0683 0.0785 -0.0932 0.6827</pose>
+            <scale>1.255 1.255 1.255</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_89</name>
+            <pose>-12.9166 13.7712 4.9461 -0.0744 0.1213 5.5914</pose>
+            <scale>1.478 1.478 1.478</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_90</name>
+            <pose>-8.7256 -4.6219 1.6313 0.1091 -0.0189 2.1654</pose>
+            <scale>1.014 1.014 1.014</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_91</name>
+            <pose>2.6791 -9.5739 3.7025 -0.1254 -0.0579 5.9646</pose>
+            <scale>0.936 0.936 0.936</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_92</name>
+            <pose>-4.5647 15.7037 2.6199 -0.0583 0.0617 5.1019</pose>
+            <scale>1.345 1.345 1.345</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_93</name>
+            <pose>-11.0585 19.4244 3.3772 -0.0653 -0.0917 1.4782</pose>
+            <scale>0.912 0.912 0.912</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_94</name>
+            <pose>-11.0639 -3.2920 1.4013 0.0020 -0.0176 4.8497</pose>
+            <scale>1.146 1.146 1.146</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_95</name>
+            <pose>-5.7191 15.7509 2.8030 0.0024 0.0823 6.2460</pose>
+            <scale>0.970 0.970 0.970</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_96</name>
+            <pose>-21.6837 -13.7241 3.1648 0.0440 -0.0562 2.4833</pose>
+            <scale>1.215 1.215 1.215</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_97</name>
+            <pose>11.6126 -6.0375 3.3445 -0.0788 -0.0364 3.0123</pose>
+            <scale>0.951 0.951 0.951</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_98</name>
+            <pose>17.0053 6.6859 3.9920 0.0302 0.0362 2.5344</pose>
+            <scale>1.352 1.352 1.352</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_99</name>
+            <pose>19.8973 -11.9438 1.9762 -0.0044 0.0906 2.9420</pose>
+            <scale>1.384 1.384 1.384</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_100</name>
+            <pose>-14.0736 -14.7874 2.7183 0.0406 0.0156 5.7026</pose>
+            <scale>1.171 1.171 1.171</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_101</name>
+            <pose>14.2279 -10.9965 2.2515 -0.0034 0.0063 5.9301</pose>
+            <scale>1.019 1.019 1.019</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_102</name>
+            <pose>-4.6038 -12.9396 2.0190 0.0259 -0.0608 1.0175</pose>
+            <scale>1.477 1.477 1.477</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_103</name>
+            <pose>6.5448 13.2965 3.3522 0.0154 0.0906 5.3305</pose>
+            <scale>0.969 0.969 0.969</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_104</name>
+            <pose>-12.7999 -21.1248 2.9470 -0.0976 -0.0665 4.7750</pose>
+            <scale>1.494 1.494 1.494</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_105</name>
+            <pose>-17.4702 13.1994 4.6063 -0.1412 0.0779 5.5083</pose>
+            <scale>1.551 1.551 1.551</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_106</name>
+            <pose>1.2905 11.5042 2.7930 -0.1600 0.0519 1.4975</pose>
+            <scale>1.456 1.456 1.456</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_107</name>
+            <pose>3.8843 -4.9302 3.5834 -0.0405 0.1018 4.6277</pose>
+            <scale>1.430 1.430 1.430</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_108</name>
+            <pose>8.3647 1.0853 2.7589 0.0311 -0.1408 4.5354</pose>
+            <scale>0.951 0.951 0.951</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_109</name>
+            <pose>19.6394 22.7567 3.0000 -0.0082 0.1439 6.1992</pose>
+            <scale>1.082 1.082 1.082</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_110</name>
+            <pose>-19.0910 -4.1184 2.2917 0.0226 -0.0559 2.4051</pose>
+            <scale>1.500 1.500 1.500</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_111</name>
+            <pose>22.5590 18.0259 3.9114 -0.0182 -0.1292 3.8099</pose>
+            <scale>1.041 1.041 1.041</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_112</name>
+            <pose>7.4486 15.4910 3.4878 -0.1201 -0.0820 3.5407</pose>
+            <scale>0.820 0.820 0.820</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_113</name>
+            <pose>-0.2066 -20.9051 3.4595 -0.0431 0.0198 2.4909</pose>
+            <scale>1.079 1.079 1.079</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_114</name>
+            <pose>20.9220 -21.1086 2.1670 -0.0124 -0.1106 4.6877</pose>
+            <scale>1.400 1.400 1.400</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_115</name>
+            <pose>18.1281 -13.3515 1.7174 -0.0373 0.1600 1.4498</pose>
+            <scale>1.225 1.225 1.225</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_116</name>
+            <pose>-22.2224 21.5502 2.9608 0.0113 -0.1600 3.3402</pose>
+            <scale>1.368 1.368 1.368</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_117</name>
+            <pose>6.6006 -14.0279 3.7529 -0.0465 -0.1600 3.6355</pose>
+            <scale>1.510 1.510 1.510</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_118</name>
+            <pose>-16.8717 22.2003 2.6429 -0.0467 -0.0423 1.0627</pose>
+            <scale>1.522 1.522 1.522</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_119</name>
+            <pose>-13.5467 -19.2699 3.2033 -0.0530 0.1538 0.4653</pose>
+            <scale>0.896 0.896 0.896</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_120</name>
+            <pose>-17.2705 15.3810 4.1314 0.0059 0.0030 5.5429</pose>
+            <scale>1.264 1.264 1.264</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_121</name>
+            <pose>6.5080 1.0399 2.5689 -0.0413 0.0732 2.9383</pose>
+            <scale>1.370 1.370 1.370</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_122</name>
+            <pose>-15.5234 13.9389 5.5601 -0.0311 0.1182 5.2909</pose>
+            <scale>1.009 1.009 1.009</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_123</name>
+            <pose>-7.9805 8.7443 3.8128 -0.0462 0.0251 1.9331</pose>
+            <scale>1.485 1.485 1.485</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_124</name>
+            <pose>-13.3187 8.8784 5.7816 -0.0525 -0.0453 1.8211</pose>
+            <scale>1.528 1.528 1.528</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_125</name>
+            <pose>2.5514 5.7275 2.8954 -0.0825 0.0056 4.3576</pose>
+            <scale>1.288 1.288 1.288</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_126</name>
+            <pose>8.2133 8.5816 3.5980 -0.0842 -0.0115 0.5448</pose>
+            <scale>0.859 0.859 0.859</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_127</name>
+            <pose>-13.0487 -2.7748 1.6623 -0.0361 0.0058 2.9692</pose>
+            <scale>1.394 1.394 1.394</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_128</name>
+            <pose>-0.0379 5.6268 2.8065 -0.1077 0.0169 3.7825</pose>
+            <scale>1.542 1.542 1.542</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_129</name>
+            <pose>11.1632 -20.1230 3.8781 -0.1600 -0.0787 3.1008</pose>
+            <scale>1.213 1.213 1.213</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_130</name>
+            <pose>-1.4889 21.7234 2.7977 0.0241 0.0812 0.5981</pose>
+            <scale>1.160 1.160 1.160</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_131</name>
+            <pose>12.6544 10.9729 4.0666 -0.0262 -0.0118 5.9130</pose>
+            <scale>0.826 0.826 0.826</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_132</name>
+            <pose>-15.6338 5.9520 2.6610 -0.0244 -0.0328 4.7730</pose>
+            <scale>1.061 1.061 1.061</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_133</name>
+            <pose>-12.6581 19.0722 3.4249 0.0032 0.0769 6.2758</pose>
+            <scale>1.200 1.200 1.200</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_134</name>
+            <pose>-12.9746 -10.0161 3.1178 0.0136 -0.0370 6.2425</pose>
+            <scale>1.000 1.000 1.000</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_135</name>
+            <pose>20.3479 -13.9186 1.6319 -0.0704 0.0539 2.7634</pose>
+            <scale>1.223 1.223 1.223</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_136</name>
+            <pose>22.8242 22.7972 3.2744 0.0598 0.0046 2.0160</pose>
+            <scale>1.525 1.525 1.525</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_137</name>
+            <pose>-7.8232 -7.9582 2.0477 0.0703 -0.1198 2.8041</pose>
+            <scale>0.902 0.902 0.902</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_138</name>
+            <pose>-12.7902 12.1890 4.9934 -0.0308 0.0529 1.1121</pose>
+            <scale>1.243 1.243 1.243</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_139</name>
+            <pose>7.3260 -10.5735 4.1805 0.0380 -0.0554 0.1365</pose>
+            <scale>0.852 0.852 0.852</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_140</name>
+            <pose>16.3932 -16.1963 1.7319 0.0524 -0.0868 0.4511</pose>
+            <scale>1.285 1.285 1.285</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_141</name>
+            <pose>14.2294 18.4735 3.0946 -0.0167 0.0543 3.4526</pose>
+            <scale>0.809 0.809 0.809</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_142</name>
+            <pose>-16.4481 -13.9688 2.9557 -0.0493 -0.0955 5.9888</pose>
+            <scale>1.328 1.328 1.328</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_143</name>
+            <pose>-0.2790 -9.3872 2.8503 0.1140 -0.1301 0.2888</pose>
+            <scale>1.182 1.182 1.182</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_144</name>
+            <pose>-6.9460 9.9362 3.2488 -0.1600 0.0213 3.8353</pose>
+            <scale>0.815 0.815 0.815</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_145</name>
+            <pose>13.0025 14.5944 3.8147 0.0820 -0.0627 3.7913</pose>
+            <scale>1.369 1.369 1.369</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_146</name>
+            <pose>-12.9913 -2.1200 1.6085 -0.0360 -0.0861 5.8163</pose>
+            <scale>1.131 1.131 1.131</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_147</name>
+            <pose>-14.0366 20.1899 3.3019 0.0495 -0.0929 0.0757</pose>
+            <scale>0.814 0.814 0.814</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_148</name>
+            <pose>12.3619 22.0995 3.0778 -0.0624 0.0408 0.4911</pose>
+            <scale>1.525 1.525 1.525</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_149</name>
+            <pose>16.4401 5.3499 3.8444 -0.0493 0.0820 0.9650</pose>
+            <scale>1.292 1.292 1.292</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_150</name>
+            <pose>10.7997 16.4020 3.6511 -0.0044 -0.0954 6.0913</pose>
+            <scale>1.178 1.178 1.178</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_151</name>
+            <pose>10.9569 -6.1575 3.4321 -0.1375 -0.0323 5.9223</pose>
+            <scale>0.940 0.940 0.940</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_152</name>
+            <pose>11.0049 -13.3835 3.1911 -0.0027 -0.0930 1.5186</pose>
+            <scale>1.488 1.488 1.488</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_153</name>
+            <pose>5.5770 20.0535 2.9397 -0.0982 -0.1600 0.9462</pose>
+            <scale>1.006 1.006 1.006</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_154</name>
+            <pose>-7.5324 -20.1515 2.5133 0.0045 0.0196 2.1052</pose>
+            <scale>1.180 1.180 1.180</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_155</name>
+            <pose>16.2479 0.9434 4.0410 0.0726 -0.0962 4.0891</pose>
+            <scale>1.474 1.474 1.474</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_156</name>
+            <pose>-18.0528 18.0994 3.6657 -0.0217 -0.0189 4.3199</pose>
+            <scale>1.191 1.191 1.191</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_157</name>
+            <pose>-21.2735 -10.0301 2.8519 -0.0344 0.0637 3.2790</pose>
+            <scale>0.912 0.912 0.912</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_158</name>
+            <pose>-10.3571 -21.9940 2.8827 -0.1072 0.0616 0.6828</pose>
+            <scale>1.292 1.292 1.292</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_159</name>
+            <pose>-22.8525 -11.8302 3.0003 0.0137 -0.0448 2.3740</pose>
+            <scale>1.165 1.165 1.165</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_160</name>
+            <pose>1.4307 4.3952 2.7454 0.0159 -0.0614 2.6470</pose>
+            <scale>0.817 0.817 0.817</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_161</name>
+            <pose>-18.7865 13.2926 4.5115 0.0185 0.0772 4.7994</pose>
+            <scale>1.554 1.554 1.554</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_162</name>
+            <pose>-10.1140 13.5151 4.2343 -0.0425 0.1600 0.2661</pose>
+            <scale>1.306 1.306 1.306</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_163</name>
+            <pose>-16.6031 -7.6946 3.2277 -0.0075 -0.0889 5.2946</pose>
+            <scale>1.590 1.590 1.590</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_164</name>
+            <pose>-8.2766 -0.9495 1.9925 0.0527 -0.0008 5.9402</pose>
+            <scale>1.582 1.582 1.582</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_165</name>
+            <pose>-11.0070 0.1910 2.2264 0.0465 0.0381 3.1568</pose>
+            <scale>0.873 0.873 0.873</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_166</name>
+            <pose>22.1434 -11.3347 2.1612 -0.1067 -0.1177 1.7561</pose>
+            <scale>1.204 1.204 1.204</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_167</name>
+            <pose>16.7073 -5.1752 3.4630 0.1047 -0.0395 1.8938</pose>
+            <scale>1.225 1.225 1.225</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_168</name>
+            <pose>-22.0397 -5.0836 2.4299 -0.0370 0.0797 4.2400</pose>
+            <scale>0.960 0.960 0.960</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_169</name>
+            <pose>-11.1167 -6.8048 2.1235 0.1533 -0.0611 2.2701</pose>
+            <scale>1.079 1.079 1.079</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_170</name>
+            <pose>16.5733 3.3817 3.9166 0.0082 -0.0898 0.2449</pose>
+            <scale>0.971 0.971 0.971</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_171</name>
+            <pose>-0.2538 -17.6749 3.0439 0.0293 0.0466 5.8868</pose>
+            <scale>0.991 0.991 0.991</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_172</name>
+            <pose>5.0070 9.8869 3.1837 -0.1158 0.1378 1.0233</pose>
+            <scale>1.371 1.371 1.371</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_173</name>
+            <pose>0.9009 1.5627 3.0085 0.0772 -0.0026 5.8287</pose>
+            <scale>0.942 0.942 0.942</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_174</name>
+            <pose>-18.4123 -12.2083 3.0975 0.0045 -0.1029 2.3789</pose>
+            <scale>1.019 1.019 1.019</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_175</name>
+            <pose>-5.3971 -7.5666 2.1389 0.0326 0.0310 1.2699</pose>
+            <scale>1.062 1.062 1.062</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_176</name>
+            <pose>12.0625 23.0681 2.9901 -0.0076 -0.0374 1.9766</pose>
+            <scale>1.543 1.543 1.543</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_177</name>
+            <pose>12.8752 12.4436 4.2031 0.0105 0.0655 4.8184</pose>
+            <scale>1.475 1.475 1.475</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_178</name>
+            <pose>14.4007 -9.0024 2.6015 -0.1447 0.1235 4.8386</pose>
+            <scale>1.543 1.543 1.543</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_179</name>
+            <pose>-19.1163 7.3428 2.7834 -0.0224 -0.0410 3.7851</pose>
+            <scale>0.827 0.827 0.827</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_180</name>
+            <pose>16.7724 -18.8995 1.9217 0.0312 0.0397 2.8162</pose>
+            <scale>1.021 1.021 1.021</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_181</name>
+            <pose>-11.0350 -5.0415 1.9596 0.0050 0.0086 5.6156</pose>
+            <scale>1.140 1.140 1.140</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_182</name>
+            <pose>-3.4794 -8.0930 2.3621 -0.0647 0.0054 3.1584</pose>
+            <scale>1.202 1.202 1.202</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_183</name>
+            <pose>-16.3653 -6.9593 3.1710 0.0338 0.0855 1.6130</pose>
+            <scale>1.253 1.253 1.253</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_184</name>
+            <pose>22.0793 13.3819 4.2810 -0.0639 -0.0281 3.3078</pose>
+            <scale>1.574 1.574 1.574</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_185</name>
+            <pose>-15.5110 14.9567 5.1436 -0.0076 -0.0266 0.7237</pose>
+            <scale>1.267 1.267 1.267</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_186</name>
+            <pose>3.0015 10.3889 2.9268 -0.0754 0.0749 0.4243</pose>
+            <scale>0.847 0.847 0.847</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_187</name>
+            <pose>0.5754 -11.3478 2.8725 -0.0677 -0.0860 5.6217</pose>
+            <scale>1.330 1.330 1.330</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_188</name>
+            <pose>-14.7592 -8.3065 3.1501 0.0542 -0.0595 0.9820</pose>
+            <scale>1.270 1.270 1.270</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_189</name>
+            <pose>-18.6049 23.4890 2.4013 0.1041 0.0507 5.7953</pose>
+            <scale>1.164 1.164 1.164</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_190</name>
+            <pose>-19.3753 -18.1411 2.8059 -0.0591 -0.0493 2.2316</pose>
+            <scale>1.544 1.544 1.544</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_191</name>
+            <pose>-2.2348 -3.9404 3.6491 0.0268 0.0041 4.4314</pose>
+            <scale>0.952 0.952 0.952</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_192</name>
+            <pose>-20.3437 -21.6787 2.3023 0.1600 0.0188 0.5908</pose>
+            <scale>1.323 1.323 1.323</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_193</name>
+            <pose>17.6846 -17.0859 1.6430 0.1600 0.0439 1.8653</pose>
+            <scale>1.056 1.056 1.056</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_194</name>
+            <pose>-20.6504 -6.1627 2.6716 0.0138 -0.1485 1.6455</pose>
+            <scale>1.004 1.004 1.004</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_195</name>
+            <pose>5.9668 -5.2568 3.5738 -0.0432 -0.0141 2.3805</pose>
+            <scale>1.076 1.076 1.076</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_196</name>
+            <pose>4.1134 21.9115 2.9460 -0.0365 0.0350 0.3689</pose>
+            <scale>1.218 1.218 1.218</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_197</name>
+            <pose>-3.3324 9.3210 2.2481 0.1033 0.1423 3.5312</pose>
+            <scale>1.589 1.589 1.589</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_198</name>
+            <pose>-17.5515 11.8214 5.5570 -0.0519 -0.1188 3.9518</pose>
+            <scale>1.206 1.206 1.206</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_199</name>
+            <pose>16.0954 17.3455 3.2642 0.0121 0.0463 5.4057</pose>
+            <scale>0.829 0.829 0.829</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_200</name>
+            <pose>6.9747 -3.7495 3.1322 -0.1030 0.1266 1.2840</pose>
+            <scale>0.950 0.950 0.950</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_201</name>
+            <pose>12.4179 -14.1096 2.6231 0.0984 -0.0645 3.8360</pose>
+            <scale>1.034 1.034 1.034</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_202</name>
+            <pose>-9.0415 -9.4411 2.3670 -0.1266 -0.0596 0.0305</pose>
+            <scale>0.832 0.832 0.832</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_203</name>
+            <pose>10.7863 21.0971 3.1393 0.0540 -0.1600 2.7403</pose>
+            <scale>1.405 1.405 1.405</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_204</name>
+            <pose>-8.2417 1.0206 2.3917 0.0868 0.0441 6.2518</pose>
+            <scale>1.145 1.145 1.145</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_205</name>
+            <pose>-19.7991 -5.4199 2.5751 0.0382 0.0631 1.0966</pose>
+            <scale>0.945 0.945 0.945</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_206</name>
+            <pose>12.4116 -0.1744 3.3992 0.0333 -0.0872 2.5338</pose>
+            <scale>1.535 1.535 1.535</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_207</name>
+            <pose>-19.7270 -11.1517 2.9374 -0.1022 0.1509 3.6043</pose>
+            <scale>1.589 1.589 1.589</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_208</name>
+            <pose>-0.0941 3.7806 2.8175 0.0884 0.0222 2.6917</pose>
+            <scale>1.101 1.101 1.101</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_209</name>
+            <pose>8.9188 17.3071 3.5443 0.0777 -0.1264 1.0701</pose>
+            <scale>1.096 1.096 1.096</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_210</name>
+            <pose>-20.2505 10.7104 4.4962 0.0932 0.0742 5.4195</pose>
+            <scale>1.030 1.030 1.030</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_211</name>
+            <pose>15.7699 -19.3203 2.3989 -0.0392 -0.0712 1.4747</pose>
+            <scale>0.819 0.819 0.819</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_212</name>
+            <pose>0.0311 22.9873 3.2081 0.0661 0.0223 3.0012</pose>
+            <scale>0.920 0.920 0.920</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_213</name>
+            <pose>18.1577 7.7651 4.4040 -0.0231 0.0324 2.3033</pose>
+            <scale>1.348 1.348 1.348</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_214</name>
+            <pose>1.0078 -1.7753 3.4624 0.0912 0.0009 2.2937</pose>
+            <scale>1.062 1.062 1.062</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_215</name>
+            <pose>-16.4528 17.4889 3.8120 0.0136 0.0800 5.3260</pose>
+            <scale>1.282 1.282 1.282</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_216</name>
+            <pose>-12.3358 -16.4218 2.5286 -0.0393 0.0068 6.2027</pose>
+            <scale>0.807 0.807 0.807</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_217</name>
+            <pose>-21.3906 11.6593 4.2135 0.1184 -0.0152 2.2569</pose>
+            <scale>0.857 0.857 0.857</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_218</name>
+            <pose>-22.9861 4.4739 1.8527 -0.0141 -0.0553 0.7786</pose>
+            <scale>1.593 1.593 1.593</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_219</name>
+            <pose>2.5970 4.5329 2.6724 -0.0030 0.0158 5.0628</pose>
+            <scale>1.434 1.434 1.434</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_220</name>
+            <pose>-11.8784 2.6262 2.7668 0.0967 0.1257 4.2845</pose>
+            <scale>1.038 1.038 1.038</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_221</name>
+            <pose>22.3057 -3.9051 3.7029 0.1600 0.1184 1.4872</pose>
+            <scale>1.230 1.230 1.230</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_222</name>
+            <pose>1.2989 -20.3334 3.8354 -0.0881 -0.0191 4.8087</pose>
+            <scale>1.545 1.545 1.545</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_223</name>
+            <pose>10.6079 -20.2748 3.7891 0.0034 -0.0069 5.2037</pose>
+            <scale>1.353 1.353 1.353</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_224</name>
+            <pose>10.2625 4.0503 3.3700 0.0547 -0.0491 3.6915</pose>
+            <scale>1.058 1.058 1.058</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_225</name>
+            <pose>3.3638 -21.1935 4.2058 -0.0515 0.0471 4.1302</pose>
+            <scale>1.123 1.123 1.123</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_226</name>
+            <pose>10.3502 6.6527 3.6828 -0.0693 -0.1318 1.7163</pose>
+            <scale>1.432 1.432 1.432</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_227</name>
+            <pose>1.2878 17.5304 2.8235 -0.0721 0.1261 1.3932</pose>
+            <scale>1.343 1.343 1.343</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_228</name>
+            <pose>10.9988 15.3897 3.7505 -0.0596 -0.0506 2.8039</pose>
+            <scale>1.275 1.275 1.275</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_229</name>
+            <pose>17.1131 10.4961 4.3647 0.1240 -0.0349 0.8985</pose>
+            <scale>1.216 1.216 1.216</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_230</name>
+            <pose>20.8748 0.2422 4.7916 -0.1218 0.0822 5.1254</pose>
+            <scale>0.988 0.988 0.988</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_231</name>
+            <pose>14.2271 -18.2914 2.3256 -0.0786 0.0221 0.3201</pose>
+            <scale>1.287 1.287 1.287</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_232</name>
+            <pose>19.8952 18.0323 3.5195 -0.0777 0.0592 5.1488</pose>
+            <scale>1.218 1.218 1.218</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_233</name>
+            <pose>-0.0658 -21.9077 3.5309 0.0615 0.0655 1.7417</pose>
+            <scale>1.346 1.346 1.346</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_234</name>
+            <pose>-20.9937 20.6965 2.9152 -0.0328 0.0072 2.9066</pose>
+            <scale>1.550 1.550 1.550</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_235</name>
+            <pose>-3.7710 -17.8859 2.4466 -0.1008 -0.1051 0.9163</pose>
+            <scale>0.877 0.877 0.877</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_236</name>
+            <pose>-12.8452 2.2849 2.5732 -0.0352 0.1058 2.3128</pose>
+            <scale>0.972 0.972 0.972</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_237</name>
+            <pose>5.9295 19.3737 3.0110 0.0262 0.0467 5.2093</pose>
+            <scale>0.921 0.921 0.921</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_238</name>
+            <pose>6.1704 5.6469 2.9934 0.0610 -0.0224 6.0199</pose>
+            <scale>1.311 1.311 1.311</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_239</name>
+            <pose>-5.7678 -22.9173 3.0356 0.0086 0.0678 2.1345</pose>
+            <scale>1.208 1.208 1.208</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_240</name>
+            <pose>-11.7582 1.2946 2.3921 0.0652 -0.0561 2.0085</pose>
+            <scale>1.100 1.100 1.100</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_241</name>
+            <pose>-9.6839 2.0355 2.6050 -0.0098 -0.1600 1.7921</pose>
+            <scale>1.199 1.199 1.199</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_242</name>
+            <pose>9.0603 -22.3231 4.0472 0.0807 0.0388 3.8809</pose>
+            <scale>1.010 1.010 1.010</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_243</name>
+            <pose>8.3806 11.5964 3.7066 0.0724 -0.0246 0.2592</pose>
+            <scale>1.213 1.213 1.213</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_244</name>
+            <pose>23.2911 -22.7572 2.3737 0.0009 0.1149 3.4256</pose>
+            <scale>1.246 1.246 1.246</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_245</name>
+            <pose>5.6361 9.2461 3.3205 -0.0171 -0.1440 0.4822</pose>
+            <scale>1.487 1.487 1.487</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_246</name>
+            <pose>-14.3525 -23.3170 2.6110 0.0866 -0.0434 2.8343</pose>
+            <scale>1.156 1.156 1.156</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_247</name>
+            <pose>18.4771 7.1707 4.4958 -0.0696 -0.0692 0.5575</pose>
+            <scale>0.900 0.900 0.900</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_248</name>
+            <pose>-4.3778 20.7977 2.6734 0.0326 -0.0256 2.8698</pose>
+            <scale>1.561 1.561 1.561</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_249</name>
+            <pose>11.9126 -22.0157 4.0170 0.1600 -0.1388 4.1849</pose>
+            <scale>0.915 0.915 0.915</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_250</name>
+            <pose>-6.9925 18.1723 3.0935 -0.1600 0.0311 1.7036</pose>
+            <scale>1.455 1.455 1.455</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_251</name>
+            <pose>-0.2698 -14.2183 2.7763 0.1192 0.0287 5.5134</pose>
+            <scale>1.489 1.489 1.489</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_252</name>
+            <pose>21.6010 -12.7682 1.8916 -0.0753 0.0161 3.5209</pose>
+            <scale>1.545 1.545 1.545</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_253</name>
+            <pose>-7.3977 -9.9380 2.1418 0.0512 0.1179 5.5780</pose>
+            <scale>0.993 0.993 0.993</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_254</name>
+            <pose>-3.3561 -1.6731 3.6562 0.1098 -0.0793 4.5027</pose>
+            <scale>0.967 0.967 0.967</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_255</name>
+            <pose>12.2193 3.5188 3.4272 0.0795 0.0066 4.5830</pose>
+            <scale>1.490 1.490 1.490</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_256</name>
+            <pose>14.0412 7.7352 3.8772 0.1600 0.0376 5.1140</pose>
+            <scale>1.477 1.477 1.477</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_257</name>
+            <pose>3.0769 -18.5207 4.0025 0.1129 -0.0070 2.4761</pose>
+            <scale>0.981 0.981 0.981</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_258</name>
+            <pose>-20.2046 3.5166 1.4788 0.0659 -0.0482 2.5048</pose>
+            <scale>1.174 1.174 1.174</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_259</name>
+            <pose>-1.3216 3.8540 2.7931 0.0744 -0.0617 4.6850</pose>
+            <scale>1.201 1.201 1.201</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_260</name>
+            <pose>-7.4552 14.1271 3.5680 0.0169 -0.0442 1.7927</pose>
+            <scale>1.483 1.483 1.483</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_261</name>
+            <pose>11.2411 -12.2771 3.2060 -0.0034 0.0072 5.9605</pose>
+            <scale>1.337 1.337 1.337</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_262</name>
+            <pose>-5.5785 17.6597 2.8499 0.0966 -0.0263 2.4712</pose>
+            <scale>1.590 1.590 1.590</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_263</name>
+            <pose>17.4245 8.8714 4.3835 -0.0070 -0.0776 4.4583</pose>
+            <scale>1.226 1.226 1.226</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_264</name>
+            <pose>-1.4849 18.4468 2.5705 -0.0411 0.0233 6.1072</pose>
+            <scale>0.984 0.984 0.984</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_265</name>
+            <pose>-11.8789 -11.7655 2.8168 0.1029 -0.0661 3.1616</pose>
+            <scale>0.912 0.912 0.912</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_266</name>
+            <pose>2.6548 0.5776 2.7805 -0.0807 -0.0560 1.0552</pose>
+            <scale>1.446 1.446 1.446</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_267</name>
+            <pose>11.3183 13.3813 4.0725 -0.0320 -0.0217 0.0170</pose>
+            <scale>0.909 0.909 0.909</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_268</name>
+            <pose>-9.4583 2.5870 2.8001 -0.0372 0.0388 1.1405</pose>
+            <scale>1.067 1.067 1.067</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_269</name>
+            <pose>1.3924 9.7147 2.8094 -0.1419 0.0363 1.0994</pose>
+            <scale>1.260 1.260 1.260</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_270</name>
+            <pose>12.4462 -6.5534 3.2423 -0.1188 0.0113 3.1229</pose>
+            <scale>1.426 1.426 1.426</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_271</name>
+            <pose>-21.9520 -12.9110 3.0444 -0.1024 -0.0826 5.5423</pose>
+            <scale>1.379 1.379 1.379</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_272</name>
+            <pose>13.9833 17.3752 3.2589 0.0396 0.0117 4.1016</pose>
+            <scale>1.359 1.359 1.359</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_273</name>
+            <pose>-8.6591 -20.0946 2.5844 0.0169 -0.0141 5.2849</pose>
+            <scale>1.556 1.556 1.556</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_274</name>
+            <pose>23.0770 -15.8962 1.5416 -0.0041 0.0565 4.7381</pose>
+            <scale>1.440 1.440 1.440</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_275</name>
+            <pose>-6.8279 6.9840 3.4323 0.0092 0.0130 0.7348</pose>
+            <scale>1.211 1.211 1.211</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_276</name>
+            <pose>-18.6438 6.4761 2.3609 -0.1388 0.0144 4.3156</pose>
+            <scale>1.081 1.081 1.081</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_277</name>
+            <pose>-19.9684 11.2721 4.6189 0.1382 -0.0370 3.9381</pose>
+            <scale>1.591 1.591 1.591</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_278</name>
+            <pose>-6.8954 8.4358 3.4317 0.1600 0.1114 0.3852</pose>
+            <scale>1.416 1.416 1.416</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_279</name>
+            <pose>4.5053 -17.9059 3.9571 0.0816 0.0928 1.1549</pose>
+            <scale>0.996 0.996 0.996</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_280</name>
+            <pose>-15.7096 -21.3867 2.4887 -0.0842 0.0313 0.1778</pose>
+            <scale>1.499 1.499 1.499</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_281</name>
+            <pose>2.7577 -10.2209 3.5064 -0.0958 0.0511 1.8084</pose>
+            <scale>1.277 1.277 1.277</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_282</name>
+            <pose>8.4198 -20.9594 3.9342 -0.1294 -0.0427 2.9230</pose>
+            <scale>1.565 1.565 1.565</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_283</name>
+            <pose>-13.1603 14.6883 4.6571 0.1402 0.0661 2.9079</pose>
+            <scale>1.389 1.389 1.389</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_284</name>
+            <pose>15.3413 8.6407 4.0635 -0.0131 -0.0342 2.3355</pose>
+            <scale>1.315 1.315 1.315</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_285</name>
+            <pose>-21.3539 13.4862 4.3219 -0.0809 0.1204 1.3159</pose>
+            <scale>1.146 1.146 1.146</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_286</name>
+            <pose>-20.4822 12.5728 4.4818 -0.0045 -0.0461 5.1211</pose>
+            <scale>1.101 1.101 1.101</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_287</name>
+            <pose>20.6586 7.5608 5.1721 0.0540 0.0448 3.3005</pose>
+            <scale>1.145 1.145 1.145</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_288</name>
+            <pose>-8.5671 -18.6002 2.3961 0.0776 0.0699 3.4993</pose>
+            <scale>1.132 1.132 1.132</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_289</name>
+            <pose>20.2434 -21.7976 2.3462 -0.1532 0.0223 1.5680</pose>
+            <scale>1.297 1.297 1.297</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_290</name>
+            <pose>-17.9312 -13.3107 3.0685 -0.0336 -0.0427 0.0062</pose>
+            <scale>1.020 1.020 1.020</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_291</name>
+            <pose>-15.8921 -19.1024 2.8918 0.0602 0.0675 1.3938</pose>
+            <scale>1.240 1.240 1.240</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_292</name>
+            <pose>-22.3612 20.7442 3.1989 0.0007 -0.0093 6.1655</pose>
+            <scale>0.887 0.887 0.887</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_293</name>
+            <pose>5.5300 5.1836 2.8208 -0.0732 0.0785 1.2819</pose>
+            <scale>1.589 1.589 1.589</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_294</name>
+            <pose>5.7844 -3.7561 3.1899 0.0443 0.0185 6.2648</pose>
+            <scale>1.107 1.107 1.107</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_295</name>
+            <pose>-5.6811 6.9924 3.1770 0.0464 0.0585 3.5677</pose>
+            <scale>1.574 1.574 1.574</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_296</name>
+            <pose>1.5692 8.1551 2.9253 -0.0124 0.1145 5.3683</pose>
+            <scale>1.165 1.165 1.165</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_297</name>
+            <pose>-21.8799 9.8165 3.6483 -0.0049 0.0101 4.2358</pose>
+            <scale>1.600 1.600 1.600</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_298</name>
+            <pose>8.6480 4.1429 3.1321 -0.0869 -0.1006 1.3046</pose>
+            <scale>1.092 1.092 1.092</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_299</name>
+            <pose>2.9674 17.9496 2.9213 -0.1475 -0.0542 0.5396</pose>
+            <scale>1.333 1.333 1.333</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_300</name>
+            <pose>-12.0025 -22.9742 2.9063 -0.1058 -0.0430 1.0596</pose>
+            <scale>1.589 1.589 1.589</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_301</name>
+            <pose>-10.1707 -3.8410 1.5984 0.0602 0.0913 5.4996</pose>
+            <scale>1.060 1.060 1.060</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_302</name>
+            <pose>-16.2818 13.0044 5.3055 -0.0318 -0.0266 2.1135</pose>
+            <scale>0.918 0.918 0.918</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_303</name>
+            <pose>-16.1198 -22.9450 2.3399 -0.0511 -0.0531 6.0934</pose>
+            <scale>0.998 0.998 0.998</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_304</name>
+            <pose>-18.7642 4.3324 1.7983 -0.0690 0.0647 1.7811</pose>
+            <scale>1.006 1.006 1.006</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_305</name>
+            <pose>-1.4507 7.0882 2.6250 0.0914 0.0016 5.1492</pose>
+            <scale>0.903 0.903 0.903</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_306</name>
+            <pose>7.2336 9.8700 3.5506 -0.0001 -0.1600 1.7481</pose>
+            <scale>1.373 1.373 1.373</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_307</name>
+            <pose>-18.8230 4.9938 1.9028 -0.0816 0.0730 3.4488</pose>
+            <scale>0.853 0.853 0.853</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_308</name>
+            <pose>-15.9641 5.1891 2.2675 -0.0541 0.0719 3.4492</pose>
+            <scale>1.433 1.433 1.433</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_309</name>
+            <pose>2.9615 -1.2743 3.0208 -0.0597 0.0696 0.6163</pose>
+            <scale>1.324 1.324 1.324</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_310</name>
+            <pose>15.4734 4.4225 3.6817 -0.1414 0.1137 4.8658</pose>
+            <scale>0.996 0.996 0.996</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_311</name>
+            <pose>-19.7632 11.7893 4.7423 -0.0106 0.0182 4.3869</pose>
+            <scale>1.034 1.034 1.034</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_312</name>
+            <pose>-10.4055 9.8204 4.7101 -0.0936 0.0604 1.4745</pose>
+            <scale>1.559 1.559 1.559</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_313</name>
+            <pose>-5.0172 11.3896 2.4868 -0.0814 0.0425 0.8877</pose>
+            <scale>1.179 1.179 1.179</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_314</name>
+            <pose>-10.9541 16.9050 3.8534 -0.0022 0.0244 0.4050</pose>
+            <scale>1.282 1.282 1.282</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_315</name>
+            <pose>-11.5671 -12.6852 2.5328 -0.0545 0.1600 0.0313</pose>
+            <scale>1.588 1.588 1.588</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_316</name>
+            <pose>-14.8374 6.3704 3.3485 -0.0467 0.0095 2.8110</pose>
+            <scale>1.104 1.104 1.104</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_317</name>
+            <pose>11.7272 22.3440 3.0588 -0.0100 -0.0488 1.5625</pose>
+            <scale>1.169 1.169 1.169</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_318</name>
+            <pose>5.3865 -0.2099 2.6396 0.0168 0.1269 1.6958</pose>
+            <scale>1.294 1.294 1.294</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_319</name>
+            <pose>4.5956 -2.7306 3.0108 -0.0047 0.1600 2.8025</pose>
+            <scale>0.996 0.996 0.996</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_320</name>
+            <pose>-4.2440 -14.9487 2.1238 0.0656 -0.0267 6.0571</pose>
+            <scale>1.385 1.385 1.385</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_321</name>
+            <pose>14.8409 10.5073 4.0964 -0.0212 -0.0370 3.8388</pose>
+            <scale>1.495 1.495 1.495</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_322</name>
+            <pose>5.1140 -10.9369 3.8800 0.1600 -0.0283 4.9067</pose>
+            <scale>0.978 0.978 0.978</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_323</name>
+            <pose>12.2648 -8.6351 3.1558 -0.0505 0.0846 5.7748</pose>
+            <scale>0.964 0.964 0.964</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_324</name>
+            <pose>16.4623 21.8353 3.1080 0.0322 -0.0610 2.4522</pose>
+            <scale>1.172 1.172 1.172</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_325</name>
+            <pose>-11.3887 -15.5128 2.3113 -0.1087 -0.0673 4.7805</pose>
+            <scale>1.563 1.563 1.563</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_326</name>
+            <pose>6.6244 8.2729 3.4454 0.0286 0.0873 5.8918</pose>
+            <scale>1.065 1.065 1.065</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_327</name>
+            <pose>-9.3157 -11.5062 2.4767 -0.0058 0.1008 3.9738</pose>
+            <scale>1.369 1.369 1.369</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_328</name>
+            <pose>-16.0038 8.1464 3.1719 -0.0299 0.0388 2.0884</pose>
+            <scale>1.016 1.016 1.016</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_329</name>
+            <pose>-7.9312 -2.1536 2.0132 -0.0747 -0.0723 0.8098</pose>
+            <scale>0.952 0.952 0.952</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_330</name>
+            <pose>8.8782 20.8655 3.0691 -0.0380 -0.0537 0.2699</pose>
+            <scale>1.141 1.141 1.141</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_331</name>
+            <pose>10.4043 12.2680 3.9903 0.0136 -0.0232 2.3659</pose>
+            <scale>1.474 1.474 1.474</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_332</name>
+            <pose>-9.2431 -15.3679 1.9199 -0.0676 0.0687 4.0181</pose>
+            <scale>1.597 1.597 1.597</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_333</name>
+            <pose>11.0488 9.9507 3.9237 -0.0686 -0.0007 3.7607</pose>
+            <scale>1.487 1.487 1.487</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_334</name>
+            <pose>-6.8686 -17.6820 2.0769 -0.0887 0.0184 0.3576</pose>
+            <scale>0.949 0.949 0.949</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_335</name>
+            <pose>22.6648 21.8252 3.3825 0.0776 0.0991 4.3395</pose>
+            <scale>0.914 0.914 0.914</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_336</name>
+            <pose>-18.9790 -14.6377 3.1333 -0.0907 0.1063 4.2222</pose>
+            <scale>0.861 0.861 0.861</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_337</name>
+            <pose>8.3665 -21.6115 3.9926 0.0842 -0.0057 3.1870</pose>
+            <scale>1.494 1.494 1.494</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_338</name>
+            <pose>20.5397 -11.4055 2.0633 -0.0650 0.0188 0.5061</pose>
+            <scale>1.193 1.193 1.193</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_339</name>
+            <pose>10.6695 17.1115 3.5656 0.0599 -0.0533 0.1687</pose>
+            <scale>0.915 0.915 0.915</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_340</name>
+            <pose>2.5113 9.3963 2.9159 0.0148 0.0550 0.5912</pose>
+            <scale>1.318 1.318 1.318</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_341</name>
+            <pose>-16.2477 20.2943 3.0716 0.0330 -0.0581 4.0803</pose>
+            <scale>1.409 1.409 1.409</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_342</name>
+            <pose>20.1272 -3.9149 4.0509 -0.0499 -0.0421 0.5991</pose>
+            <scale>0.803 0.803 0.803</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_343</name>
+            <pose>-16.6175 11.6514 5.6574 -0.0182 0.0204 2.0772</pose>
+            <scale>1.084 1.084 1.084</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_344</name>
+            <pose>-10.6105 14.6579 4.3697 0.1421 0.0191 5.0758</pose>
+            <scale>1.408 1.408 1.408</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_345</name>
+            <pose>8.3273 -14.3426 3.6579 -0.0487 -0.0621 0.7045</pose>
+            <scale>1.318 1.318 1.318</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_346</name>
+            <pose>0.8603 -18.8032 3.5902 -0.0041 0.0437 1.7899</pose>
+            <scale>0.931 0.931 0.931</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_347</name>
+            <pose>-6.8054 -8.3622 2.0152 -0.0701 -0.0496 1.8845</pose>
+            <scale>1.519 1.519 1.519</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_348</name>
+            <pose>-18.1028 2.6423 1.5459 0.0781 0.0031 2.9693</pose>
+            <scale>1.076 1.076 1.076</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_349</name>
+            <pose>22.1539 2.4916 4.8611 0.0502 0.0304 5.0517</pose>
+            <scale>1.017 1.017 1.017</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_350</name>
+            <pose>-18.7326 -8.9888 3.0204 0.0552 -0.1094 4.3738</pose>
+            <scale>1.252 1.252 1.252</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_351</name>
+            <pose>-20.1265 -1.0771 1.6229 -0.1138 -0.0657 4.7967</pose>
+            <scale>1.071 1.071 1.071</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_352</name>
+            <pose>21.2225 -16.9116 1.5811 -0.1041 -0.0165 4.4606</pose>
+            <scale>1.568 1.568 1.568</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_353</name>
+            <pose>9.5936 15.0311 3.8133 -0.0245 0.0884 0.6614</pose>
+            <scale>1.187 1.187 1.187</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_354</name>
+            <pose>7.7381 -21.9203 4.1626 0.0817 -0.0439 4.0133</pose>
+            <scale>1.021 1.021 1.021</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_355</name>
+            <pose>-19.2619 -3.1314 2.1152 -0.1054 0.0967 3.0886</pose>
+            <scale>1.082 1.082 1.082</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_356</name>
+            <pose>-0.6118 21.9160 2.9740 -0.1329 -0.1475 0.1664</pose>
+            <scale>1.405 1.405 1.405</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_357</name>
+            <pose>20.7979 -8.4988 2.4249 0.0492 -0.1162 0.1602</pose>
+            <scale>1.005 1.005 1.005</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_358</name>
+            <pose>4.6821 -20.1365 4.2590 -0.0388 0.0437 3.8745</pose>
+            <scale>1.547 1.547 1.547</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_359</name>
+            <pose>-9.7810 -20.4933 2.7875 0.0891 -0.0682 1.9555</pose>
+            <scale>1.390 1.390 1.390</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_360</name>
+            <pose>-22.9141 -3.1003 1.9929 -0.0675 -0.1080 5.3211</pose>
+            <scale>1.366 1.366 1.366</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_361</name>
+            <pose>-4.3944 16.3923 2.7130 -0.1124 0.0773 1.7277</pose>
+            <scale>1.205 1.205 1.205</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_362</name>
+            <pose>-22.2685 -12.0943 2.9816 -0.0701 -0.0270 5.5488</pose>
+            <scale>1.093 1.093 1.093</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_363</name>
+            <pose>-9.7601 0.9762 2.3728 -0.0392 0.0316 0.6504</pose>
+            <scale>1.072 1.072 1.072</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_364</name>
+            <pose>0.1408 8.0787 2.7213 0.0865 -0.0261 2.4675</pose>
+            <scale>1.436 1.436 1.436</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_365</name>
+            <pose>-21.9552 -18.0433 2.9954 0.0769 -0.1600 2.2388</pose>
+            <scale>0.831 0.831 0.831</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_366</name>
+            <pose>8.3633 7.8472 3.5726 -0.0592 0.0807 3.7475</pose>
+            <scale>1.054 1.054 1.054</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_367</name>
+            <pose>-8.7091 -7.9751 2.1280 -0.0174 0.0222 2.7711</pose>
+            <scale>1.355 1.355 1.355</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_368</name>
+            <pose>18.4572 -21.7936 2.4387 0.0354 -0.0049 2.6662</pose>
+            <scale>1.484 1.484 1.484</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_369</name>
+            <pose>-23.0239 19.5237 3.5731 0.0752 0.0781 5.4430</pose>
+            <scale>1.164 1.164 1.164</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_370</name>
+            <pose>19.8523 2.6711 4.7391 -0.0807 -0.0355 5.9347</pose>
+            <scale>0.962 0.962 0.962</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_371</name>
+            <pose>-2.8542 -10.8799 2.3262 0.0870 0.0691 0.1781</pose>
+            <scale>0.911 0.911 0.911</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_372</name>
+            <pose>11.3009 20.0657 3.1999 -0.1285 -0.0251 4.0713</pose>
+            <scale>0.860 0.860 0.860</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_373</name>
+            <pose>17.7656 14.6879 3.7164 0.0015 -0.0028 0.6334</pose>
+            <scale>1.213 1.213 1.213</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_374</name>
+            <pose>7.4658 -17.2031 3.6592 -0.0197 0.0390 1.4582</pose>
+            <scale>1.209 1.209 1.209</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_375</name>
+            <pose>5.6415 13.4790 3.1938 0.1350 0.0626 2.1505</pose>
+            <scale>0.846 0.846 0.846</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_376</name>
+            <pose>7.4732 -4.5772 3.2746 0.0431 -0.0734 5.5196</pose>
+            <scale>0.923 0.923 0.923</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_377</name>
+            <pose>19.9416 15.1158 3.9610 -0.0276 -0.1600 1.5576</pose>
+            <scale>1.250 1.250 1.250</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_378</name>
+            <pose>-19.9304 2.9112 1.4216 0.0132 -0.0045 3.7463</pose>
+            <scale>1.063 1.063 1.063</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_379</name>
+            <pose>-11.0904 -14.6706 2.2409 -0.1025 0.0024 2.1154</pose>
+            <scale>0.832 0.832 0.832</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_380</name>
+            <pose>-8.0793 15.1171 3.8193 -0.0467 -0.0007 0.2205</pose>
+            <scale>1.354 1.354 1.354</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_381</name>
+            <pose>23.0707 13.2673 4.4807 -0.0222 0.0181 4.9753</pose>
+            <scale>1.550 1.550 1.550</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_382</name>
+            <pose>-2.2962 13.6092 2.5080 0.0341 -0.0019 4.9827</pose>
+            <scale>0.805 0.805 0.805</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_383</name>
+            <pose>5.6266 -9.3410 4.1877 -0.1381 -0.0637 2.8094</pose>
+            <scale>1.048 1.048 1.048</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_384</name>
+            <pose>2.4596 -4.2534 3.4326 -0.0208 -0.1487 5.7117</pose>
+            <scale>1.242 1.242 1.242</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_385</name>
+            <pose>20.3092 3.0219 4.8035 0.0841 -0.1213 3.5373</pose>
+            <scale>1.154 1.154 1.154</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_386</name>
+            <pose>9.3991 11.7373 3.8790 0.1337 0.0395 3.1314</pose>
+            <scale>1.341 1.341 1.341</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_387</name>
+            <pose>4.1486 -23.3835 4.1991 -0.1600 0.0104 5.1293</pose>
+            <scale>1.485 1.485 1.485</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_388</name>
+            <pose>-5.0740 16.6475 2.9081 0.0983 0.0006 4.0519</pose>
+            <scale>1.131 1.131 1.131</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_389</name>
+            <pose>10.2543 3.1541 3.2510 0.0300 0.0305 1.7472</pose>
+            <scale>1.197 1.197 1.197</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_390</name>
+            <pose>21.5764 9.7416 4.7631 0.1123 -0.0273 4.7461</pose>
+            <scale>1.590 1.590 1.590</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_391</name>
+            <pose>5.1432 -15.4080 3.7985 0.0080 -0.0227 5.4553</pose>
+            <scale>1.235 1.235 1.235</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_392</name>
+            <pose>-18.3964 -16.2842 3.0273 0.0783 -0.0431 0.1036</pose>
+            <scale>1.470 1.470 1.470</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_small_a</uri>
+            <name>grass_393</name>
+            <pose>-1.2467 -15.7742 2.7507 0.0577 0.1169 3.7208</pose>
+            <scale>1.364 1.364 1.364</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_a</uri>
+            <name>grass_394</name>
+            <pose>-16.2411 -9.2316 3.3224 0.0618 0.0081 1.4153</pose>
+            <scale>1.511 1.511 1.511</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_b</uri>
+            <name>grass_395</name>
+            <pose>-7.9889 -1.3652 2.0372 0.1600 0.1090 5.3531</pose>
+            <scale>1.184 1.184 1.184</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_mid_c</uri>
+            <name>grass_396</name>
+            <pose>17.0931 2.5003 4.0583 -0.0243 0.0876 5.0209</pose>
+            <scale>1.075 1.075 1.075</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_a</uri>
+            <name>grass_397</name>
+            <pose>5.7665 0.6730 2.5490 0.0015 -0.0399 1.1589</pose>
+            <scale>1.369 1.369 1.369</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_large_b</uri>
+            <name>grass_398</name>
+            <pose>22.2474 14.6730 4.3495 0.0865 0.0586 1.9275</pose>
+            <scale>1.489 1.489 1.489</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_a</uri>
+            <name>grass_399</name>
+            <pose>12.3116 -16.8988 2.7865 -0.0764 -0.0226 2.4317</pose>
+            <scale>1.046 1.046 1.046</scale>
+        </include>
+        <include>
+            <uri>model://grass_tuft/grass_tuft_tall_b</uri>
+            <name>grass_400</name>
+            <pose>15.0449 -11.4362 2.1126 0.0863 -0.0185 4.9764</pose>
+            <scale>1.396 1.396 1.396</scale>
+        </include>
+        <!-- END GENERATED VEGETATION -->
     <include>
         <!-- Fog bank (Fog Generator model): grid of slow point
              emitters producing low, wide ground fog around spawn. -->

@@ -3,11 +3,10 @@
     <model name="grass">
         <static>true</static>
         <link name="link">
-            <collision name="collision">
-                <geometry>
-                    <mesh><uri>mesh/grass_collision.glb</uri></mesh>
-                </geometry>
-            </collision>
+            <!-- No collision on purpose: grass is soft ground cover the
+                 robot drives over, and a trimesh collider here would risk
+                 mesh-vs-mesh contacts with the robot's belt (see the tree
+                 model's note). The visual is a flat 2 x 2 m patch. -->
             <visual name="visual">
                 <geometry>
                     <mesh><uri>mesh/grass.glb</uri></mesh>

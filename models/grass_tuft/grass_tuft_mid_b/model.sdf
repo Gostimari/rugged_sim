@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+    <model name="grass_tuft_mid_b">
+        <static>true</static>
+        <link name="link">
+            <!-- No collision: soft ground cover the robot drives over. -->
+            <visual name="visual">
+                <geometry>
+                    <mesh><uri>mesh/grass_tuft_mid_b.glb</uri></mesh>
+                </geometry>
+            </visual>
+        </link>
+    </model>
+</sdf>

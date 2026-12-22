@@ -27,5 +27,113 @@
         </material>
       </particle_emitter>
     </link>
+    <!-- Fog-lidar interaction: gz particle emitters are render-only, so
+         lidar rays cannot see the smoke directly. This plugin applies a
+         Beer-Lambert interaction model to the lidar streams below and
+         republishes them on /fogged/* topics (pass-through while the
+         emitter is off): beams crossing the fog volume either scatter
+         off a smoke particle (random close-range return, the "circle"
+         around an engulfed sensor) or reach the surface attenuated, and
+         are dropped below the transmission threshold. Beams that miss
+         all geometry can scatter too, so the valid return rate rises in
+         smoke like on the real sensor. Calibrated against the real
+         Hesai QT128 smoke-cannon bag
+         (bags/2026_11_25_smoke_cannon_test): the default emitter params
+         give a median smoke return of ~0.14 m with ~84% of returns
+         inside 0.3 m and near-total extinction beyond a few meters.
+         The density is graded (soft edges), so driving into the smoke
+         thickens gradually; centered on the robot it is a full whiteout
+         ball. Streams for sensors that are not present in the world
+         simply never fire. -->
+    <plugin filename="fog-lidar-effect-system" name="fog_effect::FogLidarEffect">
+      <!-- The fog volume and density DERIVE from the particle emitter
+           above (rate, size, particle_size, lifetime), read at startup
+           and updated live from the emitter cmd topic - so the
+           fog_intensity / fog_size launch presets retune the lidar
+           effect automatically and the effect volume matches the visual
+           emission volume. Density is graded: full in an inner core,
+           ramping smoothly to zero at the box faces (soft edges), so
+           driving into the smoke thickens gradually instead of hitting
+           a hard wall. Calibrated against the real Hesai QT128
+           smoke-cannon bag: default emitter params give sigmaMax = 6
+           1/m at the core (~84% of returns inside 0.3 m when engulfed).
+           Streams for sensors that are not present in the world simply
+           never fire. -->
+      <sigma_scale>1.0</sigma_scale>
+      <!-- threads: max worker threads used to process one cloud
+           (high-resolution clouds like the 1280x720 depth camera need
+           this to stay real-time). -->
+      <threads>4</threads>
+      <!-- core_fraction: fraction of the volume (from the center) at full
+           density before the soft-edge ramp. 0.75 keeps the onset within
+           ~1-2 m of the volume face; lower = wider, earlier ramp. -->
+      <core_fraction>0.75</core_fraction>
+      <!-- volume_scale: shrinks/grows the effect volume relative to the
+           emitter size, to align the effect boundary with the perceived
+           visual smoke edge (1.0 = emission volume exactly). -->
+      <volume_scale>1.0</volume_scale>
+      <!-- backscatter_intensity: fog return intensity. Negative (default)
+           keeps each point's original intensity so fog points blend with
+           the native cloud in intensity-colored views (RViz); a >= 0
+           value overrides with a fixed intensity. -->
+      <backscatter_intensity>-1.0</backscatter_intensity>
+      <min_transmission>0.03</min_transmission>
+      <box_offset>0 0 0</box_offset>
+      <link_name>fog_link</link_name>
+      <emitter_name>emitter</emitter_name>
+      <!-- Livox HAP: fog is applied ONCE at the depth-image (LaserScan)
+           level; the livox plugin consumes /fogged/livox_hap via its
+           gpu_topic, so both its outputs (/livox_hap/points and the ROS
+           /livox/lidar/pointcloud2) inherit the fog. Do NOT add a cloud
+           stream on /livox_hap/points here or the fog would be applied
+           twice. -->
+      <stream>
+        <type>scan</type>
+        <sensor>livox_hap</sensor>
+        <input>/livox_hap</input>
+        <output>/fogged/livox_hap</output>
+      </stream>
+      <stream>
+        <type>cloud</type>
+        <sensor>hesai_qt128</sensor>
+        <input>/hesai/points/points</input>
+        <output>/fogged/hesai/points</output>
+        <!-- Organized-cloud FoV (urdf/hesai_qt128.xacro): 450 azimuth
+             columns over [-pi, pi - 2pi/450], 128 elevation channels over
+             +/-0.918047 rad. Used to recover missed-beam directions. -->
+        <az_min>-3.141592653589793</az_min>
+        <az_max>3.127629</az_max>
+        <el_min>-0.918047</el_min>
+        <el_max>0.918047</el_max>
+      </stream>
+      <stream>
+        <type>cloud</type>
+        <sensor>os1_sensor-OS1-128</sensor>
+        <input>/ouster/points/points</input>
+        <output>/fogged/ouster/points</output>
+        <!-- Organized-cloud FoV (urdf/os0_base.xacro): 1024 azimuth
+             columns over [-pi, pi], 128 channels over +/-0.79234 rad. -->
+        <az_min>-3.141592653589793</az_min>
+        <az_max>3.141592653589793</az_max>
+        <el_min>-0.79234</el_min>
+        <el_max>0.79234</el_max>
+      </stream>
+      <!-- ZED2i depth camera (bunker + vl400, urdf/zed2i_camera.xacro):
+           1280x720 organized cloud at 15 Hz, pinhole model. Half FoVs:
+           horizontal 1.7633/2, vertical from the 16:9 aspect
+           (2*atan(tan(1.7633/2)*720/1280))/2 = 0.5977. Frame: +X forward,
+           +Y left, +Z up (gz camera convention). -->
+      <stream>
+        <type>cloud</type>
+        <sensor>zed2_left_camera</sensor>
+        <input>/zed2/depth/image/points</input>
+        <output>/fogged/zed2/depth/points</output>
+        <pinhole>true</pinhole>
+        <az_min>-0.88165</az_min>
+        <az_max>0.88165</az_max>
+        <el_min>-0.5977</el_min>
+        <el_max>0.5977</el_max>
+      </stream>
+    </plugin>
   </model>
 </sdf>

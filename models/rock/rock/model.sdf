@@ -3,9 +3,14 @@
     <model name="rock">
         <static>true</static>
         <link name="link">
+            <!-- Primitive box proxy instead of the mesh: the rock is a
+                 flat 3.1 x 2.7 x 0.3 m slab, and a trimesh collider would
+                 risk mesh-vs-mesh contacts with the robot's belt (see the
+                 tree model's note). -->
             <collision name="collision">
+                <pose>0 0 0.1 0 0 0</pose>
                 <geometry>
-                    <mesh><uri>mesh/rock_collision.glb</uri></mesh>
+                    <box><size>3.0 2.6 0.35</size></box>
                 </geometry>
             </collision>
             <visual name="visual">
