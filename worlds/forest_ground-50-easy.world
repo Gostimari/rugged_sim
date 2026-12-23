@@ -12,14 +12,13 @@
         <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
             <render_engine>ogre2</render_engine>
         </plugin>
-        <!-- 500 Hz / 2 ms: halves the physics and per-iteration system cost
-             (and the /joint_states + /clock rates) with negligible
-             fidelity loss for this robot. type=dart is the engine gz-sim
-             already falls back to; it is stated explicitly so this block
-             is actually parsed. -->
-        <physics name="2ms" type="dart">
-            <max_step_size>0.002</max_step_size>
-            <real_time_update_rate>500</real_time_update_rate>
+        <!-- 250 Hz / 4 ms: retains ample resolution for the tracked robot
+             and joint-state visualization while halving physics and
+             per-iteration system cost. type=dart is stated explicitly
+             so this block is actually parsed. -->
+        <physics name="4ms" type="dart">
+            <max_step_size>0.004</max_step_size>
+            <real_time_update_rate>250</real_time_update_rate>
             <real_time_factor>1.0</real_time_factor>
         </physics>
         <gravity>0 0 -9.8</gravity>

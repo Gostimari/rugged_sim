@@ -5,6 +5,9 @@
         <link name="link">
             <!-- No collision: soft ground cover the robot drives over. -->
             <visual name="visual">
+                <!-- Vegetation is dense; skipping its shadow pass is the
+                     largest rendering saving and does not alter lidar rays. -->
+                <cast_shadows>false</cast_shadows>
                 <geometry>
                     <mesh><uri>mesh/grass_tuft_large_a.glb</uri></mesh>
                 </geometry>

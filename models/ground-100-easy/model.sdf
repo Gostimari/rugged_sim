@@ -24,6 +24,10 @@
                 </surface>
             </collision>
             <visual name="visual">
+                <!-- The terrain receives shadows but does not need to
+                     cast them onto itself; this avoids a second pass over
+                     the high-resolution terrain mesh. -->
+                <cast_shadows>false</cast_shadows>
                 <geometry>
                     <mesh>
                         <uri>model://ground-100-easy/mesh/terrain.obj</uri>

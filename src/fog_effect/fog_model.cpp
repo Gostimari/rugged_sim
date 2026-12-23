@@ -77,6 +77,49 @@ double FogModel::NoiseMultiplier(const gz::math::Vector3d &_p) const
 //////////////////////////////////////////////////
 double FogModel::SigmaAt(const gz::math::Vector3d &_p) const
 {
+  // Cone/plume shape: density inside a cone from the source (local -X
+  // end) widening downwind. Used for fanning plumes, where an ellipsoid
+  // would under-cover the wide downwind end of the smoke cloud.
+  if (this->volume.coneShape)
+  {
+    const auto &v = this->volume;
+    // Axial distance from the source: 0 at the source, coneLength at
+    // the far end. The source sits at local x = -(halfSize.X - r0).
+    const double axial = _p.X() + v.halfSize.X() - v.coneRadius0;
+    if (axial < -v.coneRadius0 ||
+        axial > v.coneLength + v.coneRadius0)
+      return 0.0;
+    const double lat2 = _p.Y() * _p.Y() + _p.Z() * _p.Z();
+    const double radius = v.coneRadius0 +
+        v.coneSpread * std::max(0.0, axial);
+    // Reject rays outside the cone before taking the square root. For
+    // the normal positive-radius case this is exactly the old q >= 1
+    // test; the fallback below retains the degenerate-radius behavior.
+    if (radius > 1e-6 && lat2 >= radius * radius)
+      return 0.0;
+    const double q = std::sqrt(lat2) / std::max(1e-6, radius);
+    if (q >= 1.0)
+      return 0.0;
+    double base = v.sigmaMax * v.densityMod;
+    // Axial dilution: thin from the source toward the far end.
+    if (v.axialDilution > 0.0)
+      base *= 1.0 - v.axialDilution *
+          std::min(1.0, std::max(0.0, axial / std::max(1e-6, v.coneLength)));
+    // Soft caps at both axial ends (no hard edges at the source or at
+    // the far end of the plume).
+    if (axial < 0.0)
+      base *= 1.0 + axial / v.coneRadius0;
+    else if (axial > v.coneLength)
+      base *= 1.0 - (axial - v.coneLength) / v.coneRadius0;
+    // Lateral falloff: full density inside the core fraction, smoothstep
+    // ramp to zero at the cone surface.
+    const double core = v.coreFraction;
+    if (q <= core)
+      return base;
+    const double t = (q - core) / (1.0 - core);
+    return base * (1.0 - t * t * (3.0 - 2.0 * t));
+  }
+
   const auto &ih = this->volume.invHalfSize;
   // Squared ELIPSOID norm from the center: 0 at the core, 1 at the
   // surface. Iso-density surfaces are ellipsoids, so the smoke has no
@@ -91,6 +134,11 @@ double FogModel::SigmaAt(const gz::math::Vector3d &_p) const
   const double core = this->volume.coreFraction;
   const double core2 = core * core;
   double base = this->volume.sigmaMax * this->volume.densityMod;
+  // Axial dilution: thin the density from the source end (local -X)
+  // toward the downwind end (local +X). Nearly free: ax is already
+  // computed above, and the multiplier is exactly 1 when disabled.
+  if (this->volume.axialDilution > 0.0)
+    base *= 1.0 - this->volume.axialDilution * (ax + 1.0) * 0.5;
   if (q2 <= core2)
     return base;
   // Smoothstep ramp from full density at the core boundary to zero at
@@ -112,11 +160,10 @@ RayResult FogModel::ApplyRay(const gz::math::Vector3d &_origin,
   if (!this->Active() || std::isnan(_range) || _range <= 0.0)
     return result;
 
-  // Ray into the box local frame.
-  const auto invRot = this->volume.pose.Rot().Inverse();
-  const gz::math::Vector3d o =
-      invRot.RotateVector(_origin - this->volume.pose.Pos());
-  const gz::math::Vector3d d = invRot.RotateVector(_dir);
+  // Ray into the box local frame. invRot/center are cached by SetVolume
+  // (a quaternion RotateVector per ray was a substantial hot-path cost).
+  const gz::math::Vector3d o = this->invRot * (_origin - this->center);
+  const gz::math::Vector3d d = this->invRot * _dir;
   const auto &h = this->volume.halfSize;
 
   // Slab test: parametric interval [tEnter, tExit] inside the box.

@@ -1,6 +1,7 @@
 #ifndef FOG_EFFECT__FOG_MODEL_HH_
 #define FOG_EFFECT__FOG_MODEL_HH_
 
+#include <gz/math/Matrix3.hh>
 #include <gz/math/Pose3.hh>
 #include <gz/math/Vector3.hh>
 
@@ -71,6 +72,27 @@ struct FogVolume
   // Slow global density modulation ("breathing"), updated by the plugin
   // every iteration so the smoke thickens and thins gently.
   double densityMod = 1.0;
+  // Axial dilution along the volume's local X axis (the plume axis when
+  // wind steering is active): the density multiplier goes from 1.0 at
+  // the local -X end (the source) to 1-axialDilution at the +X end
+  // (downwind), modeling a plume that thins as it travels and expands.
+  // 0 = uniform along the axis (legacy box behavior).
+  double axialDilution = 0.0;
+
+  // --- Cone/plume shape (alternative to the ellipsoid) ---
+  // When the plume fans out (turbulent meander), the smoke occupies a
+  // CONE from the source that widens downwind - an ellipsoid would
+  // under-cover the wide downwind end. In cone mode the density lives
+  // in a cone along local +X: the source sits at local x =
+  // -(halfSize.X - coneRadius0), the far end at coneLength downwind,
+  // and the radius grows from coneRadius0 by coneSpread per meter.
+  // halfSize must still bound the cone for the ray slab test:
+  // halfSize.X >= coneLength/2 + coneRadius0 and halfSize.Y/Z >= the
+  // maximum cone radius.
+  bool coneShape = false;
+  double coneRadius0 = 0.75;   // radius at the source [m]
+  double coneSpread = 0.5;     // radius growth per meter downwind
+  double coneLength = 5.0;     // axial length from the source [m]
 };
 
 struct RayResult
@@ -127,6 +149,11 @@ class FogModel
         h.Z() > 1e-9 ? 1.0 / h.Z() : 0.0);
     this->volume.invNoiseScale =
         _volume.noiseScale > 1e-9 ? 1.0 / _volume.noiseScale : 0.0;
+    // ApplyRay is called for every point in a cloud. The volume pose is
+    // constant for the whole frame, so do the quaternion inversion and
+    // conversion to a rotation matrix once here rather than once per ray.
+    this->invRot = gz::math::Matrix3d(_volume.pose.Rot().Inverse());
+    this->center = _volume.pose.Pos();
   }
   public: const FogVolume &Volume() const { return this->volume; }
   public: void SetActive(bool _active) { this->active = _active; }
@@ -155,6 +182,9 @@ class FogModel
 
   private: FogVolume volume;
   private: bool active = false;
+  // Frame-constant world->volume transform, initialized by SetVolume.
+  private: gz::math::Matrix3d invRot{gz::math::Matrix3d::Identity};
+  private: gz::math::Vector3d center{gz::math::Vector3d::Zero};
 
   // Tileable 3D value-noise lattice (32^3 cells, wraps at the edges so
   // the wind can advect the pattern indefinitely). Initialized once

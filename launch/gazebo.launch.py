@@ -73,6 +73,9 @@ def generate_launch_description():
     fog_z = LaunchConfiguration('fog_z')
     fog_intensity = LaunchConfiguration('fog_intensity')
     fog_size = LaunchConfiguration('fog_size')
+    wind_x = LaunchConfiguration('wind_x')
+    wind_y = LaunchConfiguration('wind_y')
+    wind_z = LaunchConfiguration('wind_z')
 
     # Per-world spawn poses. The terrains have different ground
     # elevations at the spawn area, so a fixed z either buries the
@@ -263,12 +266,10 @@ def generate_launch_description():
                 'fog_x/fog_y/fog_z must be set together, got: '
                 f'({fx}, {fy}, {fz})')
 
-        # The emitter box axis order is remapped by the particle
-        # renderer (depth, vertical, width), so the three axes are
-        # scaled proportionally to the original 20 5 10 box to keep
-        # the fog flat and horizontal at any size. The particle size
-        # and emission rate scale with the cloud so the density
-        # stays consistent.
+        # fog_size scales the (small) source emission box and the
+        # initial puff size proportionally, so a bigger value gives a
+        # wider, softer plume base. The base values are read from the
+        # model's authored emitter size below.
         intensity_arg = fog_intensity.perform(context)
         size_arg = fog_size.perform(context)
         try:
@@ -285,16 +286,22 @@ def generate_launch_description():
             # uniformly, preserving whatever orientation the model
             # uses (the axis order is remapped by the particle
             # renderer, so no axis is treated specially here).
-            base = [10.0, 6.0, 20.0]
+            base = [1.5, 1.5, 1.5]
+            psize = 1.2
             try:
                 model_sdf = os.path.join(
                     pkg_share, 'models', 'Fog Generator', 'model.sdf')
                 with open(model_sdf) as mf:
-                    m = re.search(r'<size>([^<]+)</size>', mf.read())
+                    content = mf.read()
+                m = re.search(r'<size>([^<]+)</size>', content)
                 if m:
                     vals = [float(v) for v in m.group(1).split()]
                     if len(vals) == 3:
                         base = vals
+                m = re.search(r'<particle_size>([^<]+)</particle_size>',
+                              content)
+                if m:
+                    psize = float(m.group(1).split()[0])
             except OSError:
                 pass
             k = size / base[0] if size is not None else 1.0
@@ -308,11 +315,37 @@ def generate_launch_description():
                     f'size: {{x: {base[0] * k}, y: {base[1] * k}, '
                     f'z: {base[2] * k}}}')
                 parts.append(
-                    f'particle_size: {{x: {2.5 * k}, y: {2.5 * k}, '
-                    f'z: {2.5 * k}}}')
+                    f'particle_size: {{x: {psize * k}, y: {psize * k}, '
+                    f'z: {psize * k}}}')
             req = ', '.join(parts)
             actions.append(ExecuteProcess(
                 cmd=emitter_cmd + ['-p', req], output='screen'))
+
+        # Wind: steers the smoke plume (emission direction + speed) and
+        # stretches/dilutes the lidar density volume downwind to match.
+        # All three components must be given together; omitted = no wind
+        # (legacy behavior). Can also be changed at runtime:
+        #   gz topic -t /model/fog_generator/wind -m gz.msgs.Vector3d \
+        #     -p 'x: 3.0, y: 1.0, z: 0.0'
+        wx, wy, wz = (wind_x.perform(context), wind_y.perform(context),
+                      wind_z.perform(context))
+        if wx and wy and wz:
+            try:
+                wvals = (float(wx), float(wy), float(wz))
+            except ValueError:
+                raise RuntimeError(
+                    'wind_x/wind_y/wind_z must be numbers, got: '
+                    f'({wx}, {wy}, {wz})')
+            actions.append(ExecuteProcess(
+                cmd=['gz', 'topic', '-t', '/model/fog_generator/wind',
+                     '-m', 'gz.msgs.Vector3d',
+                     '-p', (f'x: {wvals[0]}, y: {wvals[1]}, '
+                            f'z: {wvals[2]}')],
+                output='screen'))
+        elif wx or wy or wz:
+            raise RuntimeError(
+                'wind_x/wind_y/wind_z must be set together, got: '
+                f'({wx}, {wy}, {wz})')
 
         # Give Gazebo time to create the world and its topics.
         return [TimerAction(period=15.0, actions=actions)]
@@ -348,11 +381,23 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'fog_intensity', default_value='',
             description='Fog emission rate in particles/s '
-                        '(model default: 150)'),
+                        '(model default: 400)'),
         DeclareLaunchArgument(
             'fog_size', default_value='',
-            description='Fog cloud extent in meters, widest horizontal '
-                        'axis (model default: 20)'),
+            description='Fog source region width in meters '
+                        '(model default: 1.5)'),
+        DeclareLaunchArgument(
+            'wind_x', default_value='',
+            description='Wind x component in m/s, world frame '
+                        '(requires wind_y/wind_z)'),
+        DeclareLaunchArgument(
+            'wind_y', default_value='',
+            description='Wind y component in m/s, world frame '
+                        '(requires wind_x/wind_z)'),
+        DeclareLaunchArgument(
+            'wind_z', default_value='',
+            description='Wind z component in m/s, world frame '
+                        '(requires wind_x/wind_y)'),
         gz_sim,
         spawn,
         bridge,

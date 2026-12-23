@@ -4,6 +4,9 @@
         <static>true</static>
         <link name="link">
             <visual name="visual">
+                <!-- Vegetation is dense; skipping its shadow pass is the
+                     largest rendering saving and does not alter lidar rays. -->
+                <cast_shadows>false</cast_shadows>
                 <geometry>
                     <mesh><uri>mesh/fir_sapling_c.glb</uri></mesh>
                 </geometry>

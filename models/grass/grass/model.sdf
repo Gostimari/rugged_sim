@@ -8,6 +8,9 @@
                  mesh-vs-mesh contacts with the robot's belt (see the tree
                  model's note). The visual is a flat 2 x 2 m patch. -->
             <visual name="visual">
+                <!-- Vegetation is dense; skipping its shadow pass is the
+                     largest rendering saving and does not alter lidar rays. -->
+                <cast_shadows>false</cast_shadows>
                 <geometry>
                     <mesh><uri>mesh/grass.glb</uri></mesh>
                 </geometry>
