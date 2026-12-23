@@ -5,6 +5,7 @@
 #include <gz/plugin/Register.hh>
 
 #include <cmath>
+#include <chrono>
 #include <cstring>
 #include <limits>
 #include <thread>
@@ -42,6 +43,12 @@ void FogLidarEffect::Configure(
       _sdf->Get<double>("min_transmission", this->minTransmission).first;
   this->boxOffset =
       _sdf->Get<gz::math::Vector3d>("box_offset", this->boxOffset).first;
+  this->turbulence =
+      _sdf->Get<double>("turbulence", this->turbulence).first;
+  this->noiseScale =
+      _sdf->Get<double>("noise_scale", this->noiseScale).first;
+  this->windWorld =
+      _sdf->Get<gz::math::Vector3d>("wind", this->windWorld).first;
 
   const std::string linkName =
       _sdf->Get<std::string>("link_name", "fog_link").first;
@@ -62,10 +69,12 @@ void FogLidarEffect::Configure(
       StreamConfig cfg;
       const std::string type = elem->Get<std::string>("type", "cloud").first;
       cfg.type = (type == "scan") ? StreamConfig::Type::kScan
-                                  : StreamConfig::Type::kCloud;
+               : (type == "image") ? StreamConfig::Type::kImage
+                                   : StreamConfig::Type::kCloud;
       cfg.sensorName = elem->Get<std::string>("sensor", "").first;
       cfg.input = elem->Get<std::string>("input", "").first;
       cfg.output = elem->Get<std::string>("output", "").first;
+      cfg.rateHz = elem->Get<double>("rate", 0.0).first;
       if (elem->HasElement("az_min") && elem->HasElement("az_max") &&
           elem->HasElement("el_min") && elem->HasElement("el_max"))
       {
@@ -89,6 +98,14 @@ void FogLidarEffect::Configure(
         std::function<void(const gz::msgs::LaserScan &)> cb =
             [this, cfg](const gz::msgs::LaserScan &_msg) mutable
             { this->OnScan(_msg, cfg); };
+        this->node.Subscribe(cfg.input, cb);
+      }
+      else if (cfg.type == StreamConfig::Type::kImage)
+      {
+        cfg.pub = this->node.Advertise<gz::msgs::Image>(cfg.output);
+        std::function<void(const gz::msgs::Image &)> cb =
+            [this, cfg](const gz::msgs::Image &_msg) mutable
+            { this->OnImage(_msg, cfg); };
         this->node.Subscribe(cfg.input, cb);
       }
       else
@@ -181,7 +198,7 @@ void FogLidarEffect::UpdateDerivedParams()
 
 //////////////////////////////////////////////////
 void FogLidarEffect::PostUpdate(
-    const gz::sim::UpdateInfo &,
+    const gz::sim::UpdateInfo &_info,
     const gz::sim::EntityComponentManager &_ecm)
 {
   std::lock_guard<std::mutex> lock(this->mutex);
@@ -197,6 +214,20 @@ void FogLidarEffect::PostUpdate(
   volume.coreFraction = this->coreFraction;
   volume.backscatterIntensity = this->backscatterIntensity;
   volume.minTransmission = this->minTransmission;
+
+  // Turbulence: advect the patch pattern with the wind and let the
+  // overall density breathe slowly, so the smoke changes shape over
+  // time instead of sitting as a static box.
+  volume.turbulence = this->turbulence;
+  volume.noiseScale = this->noiseScale;
+  const double t = std::chrono::duration<double>(_info.simTime).count();
+  const gz::math::Vector3d windLocal =
+      volume.pose.Rot().Inverse().RotateVector(this->windWorld);
+  volume.noiseOffset =
+      windLocal * (t / std::max(1e-6, this->noiseScale));
+  volume.densityMod =
+      1.0 + 0.10 * std::sin(0.9 * t) + 0.06 * std::sin(2.3 * t + 1.7);
+
   this->fog.SetVolume(volume);
   this->fog.SetActive(this->emitting);
 
@@ -300,7 +331,12 @@ void FogLidarEffect::OnScan(const gz::msgs::LaserScan &_msg,
   FogModel model;
   model.SetVolume(vol);
   model.SetActive(true);
-  static thread_local std::mt19937 rng{std::random_device{}()};
+  // Local RNG, constructed on every call: a function-local static
+  // thread_local engine does not get its dynamic initializer run on
+  // threads created after this plugin is dlopened (it then outputs 0
+  // forever - see seedCounter comment in the header).
+  std::mt19937 rng{std::random_device{}() ^
+      (this->seedCounter.fetch_add(1u) * 2654435761u)};
 
   const unsigned int width = _msg.count();
   const unsigned int height = std::max(1u, _msg.vertical_count());
@@ -401,10 +437,27 @@ void FogLidarEffect::OnCloud(const gz::msgs::PointCloudPacked &_msg,
     return;
   }
 
+  // Rate limiting (same stamp-based scheme as OnImage): skipped frames
+  // publish nothing, so the subscription queue drains instead of growing
+  // without bound when processing cannot keep up with the input rate.
+  double stamp = 0.0;
+  if (_msg.header().has_stamp())
+  {
+    stamp = static_cast<double>(_msg.header().stamp().sec()) +
+            1e-9 * static_cast<double>(_msg.header().stamp().nsec());
+  }
+  if (_cfg.rateHz > 0.0 && _cfg.hasLastProc)
+  {
+    const double dt = stamp - _cfg.lastProcStamp;
+    if (dt >= 0.0 && dt < 1.0 / _cfg.rateHz)
+      return;
+  }
+
   FogModel model;
   model.SetVolume(vol);
   model.SetActive(true);
-  static thread_local std::mt19937 rng{std::random_device{}()};
+  std::mt19937 rng{std::random_device{}() ^
+      (this->seedCounter.fetch_add(1u) * 2654435761u)};
 
   // Locate x/y/z (and optionally intensity) fields; all must be FLOAT32
   // except intensity which may also be UINT8.
@@ -444,14 +497,20 @@ void FogLidarEffect::OnCloud(const gz::msgs::PointCloudPacked &_msg,
   }
 
   gz::msgs::PointCloudPacked out;
-  out.CopyFrom(_msg);
+  // Copy only the metadata (header + field layout). CopyFrom() would
+  // duplicate the multi-MB data buffer here only to have it overwritten
+  // below - pure memory-bandwidth waste on every frame.
+  out.mutable_header()->CopyFrom(_msg.header());
+  *out.mutable_field() = _msg.field();
+  out.set_point_step(step);
   out.set_height(1);
 
   // Per-range processing, shared by the single- and multi-threaded paths.
   // Each worker writes its own buffer; results are concatenated in order
   // after the join. All captured state is read-only during processing.
+  // The RNG is passed in (constructed locally by each caller/thread).
   auto processRange = [&](uint32_t begin, uint32_t end, std::string &outData,
-                          uint32_t &outKept)
+                          uint32_t &outKept, std::mt19937 &rng)
   {
     outData.reserve(static_cast<size_t>(end - begin) * step);
     for (uint32_t i = begin; i < end; ++i)
@@ -598,7 +657,7 @@ void FogLidarEffect::OnCloud(const gz::msgs::PointCloudPacked &_msg,
       (count + 16383u) / 16384u));
   if (nThreads <= 1 || count < 8192)
   {
-    processRange(0, count, data, kept);
+    processRange(0, count, data, kept, rng);
   }
   else
   {
@@ -612,8 +671,15 @@ void FogLidarEffect::OnCloud(const gz::msgs::PointCloudPacked &_msg,
       const uint32_t e = std::min(count, b + chunk);
       if (b >= e)
         break;
-      workers.emplace_back(
-          [&, t, b, e]() { processRange(b, e, parts[t], partKept[t]); });
+      // Each worker constructs its own RNG locally (see seedCounter
+      // comment in the header: thread_local dynamic init does not run
+      // on threads created after this plugin is dlopened).
+      workers.emplace_back([&, t, b, e]()
+      {
+        std::mt19937 wrng{std::random_device{}() ^
+            (this->seedCounter.fetch_add(1u) * 2654435761u)};
+        processRange(b, e, parts[t], partKept[t], wrng);
+      });
     }
     for (auto &w : workers)
       w.join();
@@ -632,6 +698,169 @@ void FogLidarEffect::OnCloud(const gz::msgs::PointCloudPacked &_msg,
   out.set_row_step(kept * step);
   out.set_data(data);
   out.set_is_dense(false);
+  if (_cfg.rateHz > 0.0)
+  {
+    _cfg.lastProcStamp = stamp;
+    _cfg.hasLastProc = true;
+  }
+  _cfg.pub.Publish(out);
+}
+
+//////////////////////////////////////////////////
+void FogLidarEffect::OnImage(const gz::msgs::Image &_msg,
+                             StreamConfig &_cfg)
+{
+  // Depth-image variant of OnCloud (R_FLOAT32 gz depth camera). The
+  // image stays ORGANIZED: every pixel keeps its place, fog scatter
+  // returns are written as close-range depth, extinguished beams as
+  // +inf (the native no-return encoding of the depth camera).
+  //
+  // Convention (verified against /zed2/depth/image/points): the pixel
+  // value is the distance along the optical axis (+X), not the radial
+  // range. With the pinhole ray dir = (1, vx, vy) unnormalized,
+  // vx = -(col-cx)/fx, vy = -(row-cy)/fy:
+  //   point = (d, vx*d, vy*d),  radial range = d * |dir|.
+  // Fog scatter ranges (radial) are converted back with / |dir|.
+  FogVolume vol;
+  gz::math::Pose3d sensorPose;
+  bool active = false;
+  bool havePose = false;
+  {
+    std::lock_guard<std::mutex> lock(this->mutex);
+    active = this->fog.Active();
+    vol = this->fog.Volume();
+    const auto it = this->sensorPoses.find(_cfg.sensorName);
+    if (it != this->sensorPoses.end())
+    {
+      sensorPose = it->second;
+      havePose = true;
+    }
+  }
+  if (!active || !havePose)
+  {
+    _cfg.pub.Publish(_msg);
+    return;
+  }
+
+  // Rate limiting: process at most rateHz frames per second of input
+  // message stamps. Skipped frames publish nothing - RViz (and the ROS
+  // bridge) keep displaying the last fogged frame, so the effect stays
+  // visible without the full CPU cost (a 1280x720 image is ~921k rays),
+  // without republishing multi-MB held frames with misleading fresh
+  // stamps, and without see-through flicker. Stamp-based, so the
+  // processing rate stays bounded even when the subscription queue is
+  // backlogged; dropping (instead of holding) lets the queue drain.
+  double stamp = 0.0;
+  if (_msg.header().has_stamp())
+  {
+    stamp = static_cast<double>(_msg.header().stamp().sec()) +
+            1e-9 * static_cast<double>(_msg.header().stamp().nsec());
+  }
+  if (_cfg.rateHz > 0.0 && _cfg.hasLastProc)
+  {
+    const double dt = stamp - _cfg.lastProcStamp;
+    if (dt >= 0.0 && dt < 1.0 / _cfg.rateHz)
+      return;  // drop: publish nothing for this frame
+  }
+
+  constexpr int kRFloat32 = 13;  // gz.msgs.PixelFormatType.R_FLOAT32
+  const uint32_t width = _msg.width();
+  const uint32_t height = _msg.height();
+  const uint32_t step = _msg.step();
+  if (static_cast<int>(_msg.pixel_format_type()) != kRFloat32 ||
+      width < 2 || height < 2 || step < width * 4 ||
+      _msg.data().size() < static_cast<size_t>(step) * height ||
+      !_cfg.pinhole || !_cfg.hasFov)
+  {
+    _cfg.pub.Publish(_msg);
+    return;
+  }
+
+  FogModel model;
+  model.SetVolume(vol);
+  model.SetActive(true);
+
+  const double cx = (width - 1) * 0.5;
+  const double cy = (height - 1) * 0.5;
+  const double fx = cx / std::tan(_cfg.azMax);
+  const double fy = cy / std::tan(_cfg.elMax);
+  const gz::math::Vector3d origin = sensorPose.Pos();
+  const auto rot = sensorPose.Rot();
+  const double inf = std::numeric_limits<double>::infinity();
+
+  gz::msgs::Image out = _msg;
+  std::string *outData = out.mutable_data();
+
+  // Row-range worker: writes directly into its own rows of the output
+  // image (fixed layout, no compaction). The RNG is constructed locally
+  // inside each thread (see the seedCounter comment in the header).
+  auto processRange = [&](uint32_t rowBegin, uint32_t rowEnd,
+                          std::mt19937 &rng)
+  {
+    for (uint32_t row = rowBegin; row < rowEnd; ++row)
+    {
+      const double vy = -(static_cast<double>(row) - cy) / fy;
+      const char *inRow = _msg.data().data() + static_cast<size_t>(row) * step;
+      char *outRow = &(*outData)[static_cast<size_t>(row) * step];
+      for (uint32_t col = 0; col < width; ++col)
+      {
+        float d;
+        std::memcpy(&d, inRow + col * 4, sizeof(float));
+        const double vx = -(static_cast<double>(col) - cx) / fx;
+        const double norm = std::sqrt(1.0 + vx * vx + vy * vy);
+        const gz::math::Vector3d dirSensor(1.0 / norm, vx / norm, vy / norm);
+        // Non-finite or non-positive pixels are missed beams: they still
+        // get a chance to scatter off the fog (the valid return rate
+        // rises in smoke, like on the real sensors).
+        const bool valid = std::isfinite(d) && d > 0.0f;
+        const double surfRange = valid ? static_cast<double>(d) * norm : inf;
+        const gz::math::Vector3d dirWorld = rot.RotateVector(dirSensor);
+        const auto res = model.ApplyRay(origin, dirWorld, surfRange, rng);
+        float outValue = d;  // kSurface: keep the original depth
+        if (res.type == RayResult::Type::kFog)
+          outValue = static_cast<float>(res.range / norm);
+        else if (res.type == RayResult::Type::kDrop)
+          outValue = std::numeric_limits<float>::infinity();
+        std::memcpy(outRow + col * 4, &outValue, sizeof(float));
+      }
+    }
+  };
+
+  const uint32_t count = width * height;
+  const unsigned int nThreads = std::max(1u, std::min(this->maxThreads,
+      (count + 16383u) / 16384u));
+  if (nThreads <= 1)
+  {
+    std::mt19937 rng{std::random_device{}() ^
+        (this->seedCounter.fetch_add(1u) * 2654435761u)};
+    processRange(0, height, rng);
+  }
+  else
+  {
+    std::vector<std::thread> workers;
+    const uint32_t chunk = (height + nThreads - 1) / nThreads;
+    for (unsigned int t = 0; t < nThreads; ++t)
+    {
+      const uint32_t b = t * chunk;
+      const uint32_t e = std::min(height, b + chunk);
+      if (b >= e)
+        break;
+      workers.emplace_back([&, b, e]()
+      {
+        std::mt19937 wrng{std::random_device{}() ^
+            (this->seedCounter.fetch_add(1u) * 2654435761u)};
+        processRange(b, e, wrng);
+      });
+    }
+    for (auto &w : workers)
+      w.join();
+  }
+
+  if (_cfg.rateHz > 0.0)
+  {
+    _cfg.lastProcStamp = stamp;
+    _cfg.hasLastProc = true;
+  }
   _cfg.pub.Publish(out);
 }
 

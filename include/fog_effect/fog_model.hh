@@ -4,6 +4,7 @@
 #include <gz/math/Pose3.hh>
 #include <gz/math/Vector3.hh>
 
+#include <array>
 #include <random>
 
 namespace fog_effect
@@ -47,6 +48,29 @@ struct FogVolume
   // dimming of the returns that penetrate smoke (its intensity metric is
   // a reflectivity estimate with AGC, not a photon count).
   bool attenuateSurfaceIntensity = false;
+
+  // --- Turbulence: patchy, wind-advected density ---
+  // Real smoke is not a uniform box: it has dense patches and thin gaps
+  // that move and change shape with the wind. Without turbulence every
+  // beam crossing the volume scatters at nearly the same distance, which
+  // renders as a solid rectangular "wall" of points at the volume face.
+  // Turbulence multiplies the local density by a spatially-correlated
+  // noise field, so some beams scatter close, others penetrate through
+  // gaps and reach the surfaces behind.
+  // 0 = legacy uniform density; ~0.7 = strongly patchy.
+  double turbulence = 0.0;
+  // Noise feature size [m]: larger = bigger smoke billows.
+  double noiseScale = 2.5;
+  // Reciprocal of noiseScale, precomputed by FogModel::SetVolume.
+  double invNoiseScale = 0.4;
+  // Advection offset in noise-cell units (wind * time / noiseScale,
+  // volume-local frame), updated by the plugin every iteration. The
+  // noise is sampled at (p * invNoiseScale - noiseOffset), so the
+  // patch pattern drifts with the wind and changes shape over time.
+  gz::math::Vector3d noiseOffset{0.0, 0.0, 0.0};
+  // Slow global density modulation ("breathing"), updated by the plugin
+  // every iteration so the smoke thickens and thins gently.
+  double densityMod = 1.0;
 };
 
 struct RayResult
@@ -64,11 +88,14 @@ struct RayResult
 };
 
 // Beer-Lambert fog interaction model for a single lidar ray, in a
-// graded-density box volume.
+// graded-density, turbulent volume.
 //
 // The optical depth of a ray is the integral of the local extinction
-// sigma along its path through the box (sigma is full in the inner core
-// and ramps to zero at the faces). With probability 1 - exp(-tau) the
+// sigma along its path through the volume. The base density follows a
+// smooth ELIPSOIDAL falloff (squared norm, no rectangular faces) with a
+// full-density core, and is multiplied by a patchy noise field that
+// advects with the wind, so the smoke has billows and gaps instead of a
+// uniform rectangular wall. With probability 1 - exp(-tau) the
 // beam scatters off a smoke particle and returns from inside the fog at
 // a random distance (inverse-CDF sampling on the cumulative optical
 // depth) - this produces the close-range shell around a sensor engulfed
@@ -82,6 +109,12 @@ struct RayResult
 // smoke particles. Pass _range = infinity for such beams; a kSurface
 // result then means "still no return" and the caller leaves the point
 // invalid.
+//
+// Cost control: the noise field is evaluated only TWICE per ray (at
+// 1/3 and 2/3 of the fog segment) and linearly interpolated across the
+// integration steps, instead of once per step - this keeps the
+// per-point cost low enough for real-time processing of high-resolution
+// clouds while still giving along-ray density variation.
 class FogModel
 {
   public: void SetVolume(const FogVolume &_volume)
@@ -92,6 +125,8 @@ class FogModel
         h.X() > 1e-9 ? 1.0 / h.X() : 0.0,
         h.Y() > 1e-9 ? 1.0 / h.Y() : 0.0,
         h.Z() > 1e-9 ? 1.0 / h.Z() : 0.0);
+    this->volume.invNoiseScale =
+        _volume.noiseScale > 1e-9 ? 1.0 / _volume.noiseScale : 0.0;
   }
   public: const FogVolume &Volume() const { return this->volume; }
   public: void SetActive(bool _active) { this->active = _active; }
@@ -100,8 +135,16 @@ class FogModel
     return this->active && this->volume.sigmaMax > 0.0;
   }
 
-  // Local extinction at a box-frame position (0 outside the box).
+  // Local extinction at a box-frame position (0 outside the volume).
+  // Base density only (ellipsoidal falloff); the turbulence multiplier
+  // is applied by ApplyRay, which evaluates the noise field per ray.
   public: double SigmaAt(const gz::math::Vector3d &_localPos) const;
+
+  // Patchy-density multiplier at a volume-local position: 1 = average
+  // density, >1 = dense billow, <1 = thin gap. Evaluated from a
+  // tileable 3D value-noise grid, advected by volume.noiseOffset.
+  // Returns exactly 1 when turbulence is 0 (legacy uniform behavior).
+  public: double NoiseMultiplier(const gz::math::Vector3d &_localPos) const;
 
   // origin/dir in world frame, dir normalized, range = geometry hit
   // distance along the ray (use +infinity for beams that miss all
@@ -112,6 +155,11 @@ class FogModel
 
   private: FogVolume volume;
   private: bool active = false;
+
+  // Tileable 3D value-noise lattice (32^3 cells, wraps at the edges so
+  // the wind can advect the pattern indefinitely). Initialized once
+  // with a fixed seed so runs are reproducible.
+  private: static const std::array<float, 32 * 32 * 32> &NoiseGrid();
 };
 
 }  // namespace fog_effect

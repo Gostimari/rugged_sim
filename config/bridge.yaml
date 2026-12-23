@@ -81,13 +81,14 @@
 #   gz_type_name: "gz.msgs.LaserScan"
 #   direction: GZ_TO_ROS
 
-# Raw gz-sim raycast cloud of the Livox HAP sensor. The fog is applied
-# upstream at the depth-image level (FogLidarEffect scan stream on
-# /livox_hap -> /fogged/livox_hap, consumed by the livox plugin via its
-# gpu_topic), so this cloud already carries the fog effect - no separate
-# /fogged cloud topic is needed for the livox.
+# Livox HAP raw cloud (vl400). The sensor publishes this PointCloudPacked
+# directly (it does NOT go through the livox plugin), so it is fogged by
+# its own FogLidarEffect cloud stream: /livox_hap/points ->
+# /fogged/livox_hap/points. The plugin's resampled output
+# (/livox/lidar/pointcloud2, a direct ROS publisher inside the plugin)
+# carries the fog separately via the fogged LaserScan (gpu_topic).
 - ros_topic_name: "livox_hap_points"
-  gz_topic_name: "/livox_hap/points"
+  gz_topic_name: "/fogged/livox_hap/points"
   ros_type_name: "sensor_msgs/msg/PointCloud2"
   gz_type_name: "gz.msgs.PointCloudPacked"
   direction: GZ_TO_ROS
@@ -157,8 +158,14 @@
   gz_type_name: "gz.msgs.CameraInfo"
   direction: GZ_TO_ROS
 
+# Depth image is fog-processed by the FogLidarEffect plugin
+# (/zed2/depth/image -> /fogged/zed2/depth/image, pass-through while the
+# emitter is off, rate-limited to 3 Hz of input stamps with the last
+# processed frame held between processed frames), so the depth image
+# also reacts to smoke: fog returns appear as close-range pixels,
+# extinguished beams as +inf (native no-return).
 - ros_topic_name: "zed2/depth/depth_registered"
-  gz_topic_name: "/zed2/depth/image"
+  gz_topic_name: "/fogged/zed2/depth/image"
   ros_type_name: "sensor_msgs/msg/Image"
   gz_type_name: "gz.msgs.Image"
   direction: GZ_TO_ROS

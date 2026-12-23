@@ -426,18 +426,51 @@ Generator/model.sdf`) applies a Beer-Lambert interaction model to the
 lidar streams and republishes them on `/fogged/*` topics (pass-through
 while the emitter is off, so the topics stay alive):
 
-- **Livox HAP** (vl400): fog is applied to the depth image
-  (`/livox_hap` -> `/fogged/livox_hap`, consumed by the livox plugin via
-  its `gpu_topic`), so both `/livox_hap_points` and
-  `/livox/lidar/pointcloud2` carry the effect. Note the livox
-  `min_range:=2.2` clips smoke returns closer than 2.2 m.
+- **Livox HAP** (vl400): both products are fogged, each exactly once:
+  - the depth image (LaserScan): `/livox_hap` -> `/fogged/livox_hap`,
+    consumed by the livox plugin via its `gpu_topic`, so the plugin's
+    ROS output `/livox/lidar/pointcloud2` carries the effect;
+  - the sensor's raw cloud: `/livox_hap/points` ->
+    `/fogged/livox_hap/points` (bridged to ROS `livox_hap_points`) -
+    this cloud is published by the gpu_lidar itself, NOT by the plugin,
+    so without its own stream it would see through the smoke.
+  Verified: fog off -> median 11.5 m (pass-through); fog in front ->
+  median ~4.9 m on both topics; engulfed -> median ~0.1 m on
+  `livox_hap_points`. Caveat: the livox plugin's own `min_range:=2.2`
+  (urdf/livox_hap.xacro) makes its sampler drop returns closer than
+  2.2 m, so `/livox/lidar/pointcloud2` thins out when fully engulfed;
+  `livox_hap_points` is not clipped. Lower `min_range` in the xacro if
+  you want close-range smoke returns on the plugin output too (tradeoff:
+  datasheet minimum range of the real long-range HAP).
 - **Hesai QT128** (bunker): `/hesai/points/points` ->
   `/fogged/hesai/points` (bridged to ROS `/hesai/points`).
-- **ZED2i depth camera** (bunker + vl400): `/zed2/depth/image/points` ->
-  `/fogged/zed2/depth/points` (bridged to ROS
-  `zed2/point_cloud/cloud_registered`), pinhole direction recovery for
-  missed pixels. Processed multi-threaded (`<threads>` plugin param,
-  default 4) to keep the 1280x720@15Hz cloud real-time.
+- **ZED2i depth camera** (bunker + vl400): both depth products are
+  fog-processed, with pinhole direction recovery for missed pixels and
+  multi-threaded processing (`<threads>` plugin param, default 12):
+  - point cloud: `/zed2/depth/image/points` ->
+    `/fogged/zed2/depth/points` (bridged to ROS
+    `zed2/point_cloud/cloud_registered`). Rate-limited to
+    `<rate>10</rate>` (10 processed frames per second of input stamps;
+    skipped frames are dropped - RViz keeps showing the last fogged
+    cloud). Each 1280x720 frame is ~921k rays and costs ~80 ms of
+    worker time, so uncapped 15 Hz input would outrun the CPU and build
+    an ever-growing subscription backlog (the fog display freezing
+    further and further behind real time). The raw cloud stays at
+    15 Hz;
+  - depth image: `/zed2/depth/image` -> `/fogged/zed2/depth/image`
+    (bridged to ROS `zed2/depth/depth_registered`), so the depth image
+    also reacts to smoke instead of seeing through it. The image stays
+    organized (1280x720 32FC1): fog returns become close-range pixels,
+    extinguished beams become `+inf` (the native no-return encoding).
+    Pixel values are distances along the optical axis, not radial
+    ranges; the plugin converts internally (verified against the
+    pointcloud: depth/x = 1.0000 at all pixels). The stream is
+    **rate-limited** (`<rate>3</rate>` in the stream block = 3 processed
+    frames per second of input stamps; skipped frames are dropped -
+    RViz and the bridge keep showing the last fogged image) to bound
+    the CPU cost of the ~921k rays per frame - raise it if your machine
+    has headroom, or delete the image `<stream>` block (and restore the
+    direct bridge in `config/bridge.yaml`) to disable image fogging.
 - **Ouster OS1-128**: `/ouster/points/points` -> `/fogged/ouster/points`
   (stream ready; enable the sensor in `urdf/sentry.xacro` and the bridge
   block in `config/bridge.yaml` to use it).
@@ -461,6 +494,19 @@ effect, a larger cloud gives a thinner one. The density is **graded**
 driving into the smoke thickens gradually instead of hitting a hard
 wall, and the effect volume matches the visual emission volume.
 
+The density field is **turbulent and wind-advected**: a tileable 3D
+value-noise field multiplies the local density (dense billows and thin
+gaps), the volume shape is ellipsoidal (no rectangular faces), and the
+noise pattern drifts with a configurable wind plus a slow density
+"breathing", so the return pattern changes shape over time instead of
+sitting as a static box. Without this, every beam scattered at nearly
+the same distance and the smoke rendered as a solid rectangular wall of
+points. (A separate RNG bug - a function-local `static thread_local`
+`std::mt19937` whose dynamic initializer does not run on threads created
+after the plugin is dlopened, making the engine output 0 forever - used
+to pin every scattering ray to exactly the volume entry point; the RNGs
+are now constructed locally inside each thread.)
+
 Placement still controls the pattern: generator **centered on the
 robot** -> full whiteout ball at ~0.1-0.3 m; generator **to one side** ->
 the sector facing the fog returns from the smoke while the opposite
@@ -468,19 +514,24 @@ sector stays clearer; **far away** -> looking into the bank gives
 returns from the fog volume ahead.
 
 Tuning knobs (plugin block in `models/Fog Generator/model.sdf`):
-`sigma_scale` (multiplier on the emitter-derived density, default 1.0 =
-bag-calibrated), `core_fraction` (fraction of the volume that keeps full
-density before the soft-edge ramp, default 0.75; lower = wider, earlier
-onset), `volume_scale` (shrinks/grows the effect volume relative to the
-emitter size to align the effect boundary with the perceived visual
-smoke edge, default 1.0 = emission volume), `box_offset` (volume center
-offset from the generator model), `backscatter_intensity` (fog return
-intensity; default -1 = keep each point's original intensity so fog
-points blend with the native cloud in intensity-colored views; >= 0
+`sigma_scale` (multiplier on the emitter-derived density, default 1.5 =
+bag-calibrated with turbulence on), `core_fraction` (fraction of the
+volume that keeps full density before the soft-edge ramp, default 0.75;
+lower = wider, earlier onset), `volume_scale` (shrinks/grows the effect
+volume relative to the emitter size to align the effect boundary with
+the perceived visual smoke edge, default 1.0 = emission volume),
+`box_offset` (volume center offset from the generator model),
+`turbulence` (patchy-density strength from the noise field, default 0.7;
+0 = legacy uniform density), `noise_scale` (billow feature size in
+meters, default 2.5), `wind` (world-frame velocity in m/s that advects
+the patch pattern, default `0.6 0.25 0`), `backscatter_intensity` (fog
+return intensity; default -1 = keep each point's original intensity so
+fog points blend with the native cloud in intensity-colored views; >= 0
 overrides with a fixed value), `min_transmission` (drop threshold for
 attenuated surface returns). The emitter's own `rate` / `size` /
-`particle_size` / `lifetime` in the same file are the primary density
-controls.
+`particle_size` / `lifetime` / `min_velocity` / `max_velocity` in the
+same file are the primary density and visual-drift controls (the
+emitter velocity makes the visual smoke drift gently).
 
 ## ROS topics
 

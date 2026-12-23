@@ -12,8 +12,8 @@
         <size>10 6 20</size>
         <particle_size>2.5 2.5 2.5</particle_size>
         <lifetime>3</lifetime>
-        <min_velocity>0.05</min_velocity>
-        <max_velocity>0.1</max_velocity>
+        <min_velocity>0.2</min_velocity>
+        <max_velocity>0.6</max_velocity>
         <scale_rate>0.1</scale_rate>
         <rate>150</rate>
         <material>
@@ -59,11 +59,12 @@
            1/m at the core (~84% of returns inside 0.3 m when engulfed).
            Streams for sensors that are not present in the world simply
            never fire. -->
-      <sigma_scale>1.0</sigma_scale>
+      <sigma_scale>1.5</sigma_scale>
       <!-- threads: max worker threads used to process one cloud
            (high-resolution clouds like the 1280x720 depth camera need
-           this to stay real-time). -->
-      <threads>4</threads>
+           this to stay real-time; 12 workers bring a 921k-ray frame
+           from ~160 ms down to ~55 ms on a 32-core machine). -->
+      <threads>12</threads>
       <!-- core_fraction: fraction of the volume (from the center) at full
            density before the soft-edge ramp. 0.75 keeps the onset within
            ~1-2 m of the volume face; lower = wider, earlier ramp. -->
@@ -79,19 +80,48 @@
       <backscatter_intensity>-1.0</backscatter_intensity>
       <min_transmission>0.03</min_transmission>
       <box_offset>0 0 0</box_offset>
+      <!-- turbulence: patchy density from a wind-advected noise field.
+           Without it every beam scatters at nearly the same distance and
+           the smoke renders as a solid rectangular WALL of points.
+           With it, beams cross dense billows (close returns) or thin
+           gaps (see the surfaces behind), and the pattern drifts and
+           changes shape over time. 0 = legacy uniform density. -->
+      <turbulence>0.7</turbulence>
+      <!-- noise_scale: billow feature size in meters (larger = bigger
+           smoke structures). -->
+      <noise_scale>2.5</noise_scale>
+      <!-- wind: world-frame velocity [m/s] that advects the patch
+           pattern (and a slow density "breathing" is added on top). -->
+      <wind>0.6 0.25 0</wind>
       <link_name>fog_link</link_name>
       <emitter_name>emitter</emitter_name>
-      <!-- Livox HAP: fog is applied ONCE at the depth-image (LaserScan)
-           level; the livox plugin consumes /fogged/livox_hap via its
-           gpu_topic, so both its outputs (/livox_hap/points and the ROS
-           /livox/lidar/pointcloud2) inherit the fog. Do NOT add a cloud
-           stream on /livox_hap/points here or the fog would be applied
-           twice. -->
+      <!-- Livox HAP (vl400): the scan stream below fogs the depth image
+           (LaserScan) that the livox plugin resamples via its gpu_topic,
+           so the plugin's ROS output /livox/lidar/pointcloud2 carries
+           the fog. The sensor's raw PointCloudPacked on /livox_hap/points
+           is a SEPARATE product (published by the gpu_lidar itself, not
+           by the plugin) - it goes only to the ROS bridge, so it needs
+           its own cloud stream below or /livox_hap_points sees through
+           the smoke. Each product is fogged exactly once. -->
       <stream>
         <type>scan</type>
         <sensor>livox_hap</sensor>
         <input>/livox_hap</input>
         <output>/fogged/livox_hap</output>
+      </stream>
+      <stream>
+        <type>cloud</type>
+        <sensor>livox_hap</sensor>
+        <input>/livox_hap/points</input>
+        <output>/fogged/livox_hap/points</output>
+        <!-- Organized 245x57 cloud, gpu_lidar angular convention
+             (uniform in angle): horizontal +/-61 deg, vertical +/-14 deg
+             (urdf/livox_hap.xacro). Used to recover missed-beam
+             directions so they can scatter off the fog too. -->
+        <az_min>-1.064650843716541</az_min>
+        <az_max>1.064650843716541</az_max>
+        <el_min>-0.24434609527920614</el_min>
+        <el_max>0.24434609527920614</el_max>
       </stream>
       <stream>
         <type>cloud</type>
@@ -128,6 +158,37 @@
         <sensor>zed2_left_camera</sensor>
         <input>/zed2/depth/image/points</input>
         <output>/fogged/zed2/depth/points</output>
+        <!-- Rate-limited to 10 Hz of input stamps: each 921k-ray frame
+             costs ~55 ms of worker time, so uncapped 15 Hz input would
+             outrun the CPU and build an ever-growing subscription
+             backlog (the fog display freezing further and further
+             behind). Skipped frames are DROPPED (nothing published) -
+             RViz keeps showing the last fogged cloud and the queue
+             drains. The raw /zed2/depth/image/points stays at 15 Hz. -->
+        <rate>10</rate>
+        <pinhole>true</pinhole>
+        <az_min>-0.88165</az_min>
+        <az_max>0.88165</az_max>
+        <el_min>-0.5977</el_min>
+        <el_max>0.5977</el_max>
+      </stream>
+      <!-- Same camera, depth IMAGE (/zed2/depth/image, R_FLOAT32
+           1280x720 at 15 Hz), so the depth image also reacts to smoke
+           instead of seeing through it. Pixel values are distances
+           along the optical axis (verified against the pointcloud); the
+           plugin converts to radial ranges internally and back. Output
+           stays organized: fog returns become close-range pixels,
+           dropped beams become +inf (native no-return). Rate-limited to
+           3 Hz of input stamps (skipped frames are dropped; RViz keeps
+           showing the last fogged image) to bound the CPU cost of the
+           ~921k rays per frame; raise <rate> if your machine has CPU
+           headroom, or delete this stream block to disable. -->
+      <stream>
+        <type>image</type>
+        <sensor>zed2_left_camera</sensor>
+        <input>/zed2/depth/image</input>
+        <output>/fogged/zed2/depth/image</output>
+        <rate>3</rate>
         <pinhole>true</pinhole>
         <az_min>-0.88165</az_min>
         <az_max>0.88165</az_max>
