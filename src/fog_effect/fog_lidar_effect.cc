@@ -1,10 +1,12 @@
 #include "fog_effect/fog_lidar_effect.hh"
 
+#include <gz/common/Filesystem.hh>
 #include <gz/math/Matrix3.hh>
 #include <gz/sim/components/Name.hh>
 #include <gz/sim/components/ParentEntity.hh>
 #include <gz/sim/components/ParticleEmitter.hh>
 #include <gz/sim/components/Pose.hh>
+#include <gz/sim/components/SourceFilePath.hh>
 #include <gz/sim/Util.hh>
 #include <gz/plugin/Register.hh>
 
@@ -208,6 +210,51 @@ void FogLidarEffect::Configure(
       fireLinkName + "/particle_emitter/" + this->fireEmitterName + "/cmd";
   this->fireCmdPub =
       this->node.Advertise<gz::msgs::ParticleEmitter>(fireCmdTopic);
+
+  // gz-sim 8.16 can pass a model-relative color_range_image through to
+  // Ogre2 unchanged, which makes the renderer look for it relative to its
+  // working directory instead of this model. Resolve it while the emitter
+  // component is still mutable, before the initial render scene is created.
+  const auto fireLink = _ecm.EntityByComponents(
+      gz::sim::components::Name(fireLinkName),
+      gz::sim::components::ParentEntity(this->modelEntity));
+  const auto fireEmitter = fireLink == gz::sim::kNullEntity
+      ? gz::sim::kNullEntity
+      : _ecm.EntityByComponents(
+          gz::sim::components::Name(this->fireEmitterName),
+          gz::sim::components::ParentEntity(fireLink));
+  auto fireEmitterComp = fireEmitter == gz::sim::kNullEntity
+      ? nullptr
+      : _ecm.Component<gz::sim::components::ParticleEmitter>(fireEmitter);
+  if (fireEmitterComp)
+  {
+    auto &emitterMsg = fireEmitterComp->Data();
+    const std::string image = emitterMsg.color_range_image().data();
+    if (!image.empty() && gz::common::isRelativePath(image))
+    {
+      const auto sourceFile =
+          _ecm.Component<gz::sim::components::SourceFilePath>(this->modelEntity);
+      const std::string modelFile = sourceFile
+          ? sourceFile->Data() : _sdf->FilePath();
+      const std::string fullPath = gz::common::joinPaths(
+          gz::common::parentPath(modelFile), image);
+      if (gz::common::isFile(fullPath))
+      {
+        emitterMsg.mutable_color_range_image()->set_data(fullPath);
+        _ecm.SetChanged(fireEmitter,
+            gz::sim::components::ParticleEmitter::typeId,
+            gz::sim::ComponentState::OneTimeChange);
+        gzmsg << "[FogLidarEffect] resolved fire color texture [" << image
+              << "] to [" << fullPath << "]\n";
+      }
+      else
+      {
+        gzerr << "[FogLidarEffect] fire color texture [" << fullPath
+              << "] does not exist or is not a file\n";
+      }
+    }
+  }
+
   // The light cmd topic needs the world name, resolved in PostUpdate.
 
   gzmsg << "[FogLidarEffect] wind topic [" << windTopic
