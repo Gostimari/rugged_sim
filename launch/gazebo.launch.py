@@ -68,6 +68,7 @@ def generate_launch_description():
     z = LaunchConfiguration('z')
     yaw = LaunchConfiguration('yaw')
     headless = LaunchConfiguration('headless')
+    fog_enabled = LaunchConfiguration('fog_enabled')
     fog_x = LaunchConfiguration('fog_x')
     fog_y = LaunchConfiguration('fog_y')
     fog_z = LaunchConfiguration('fog_z')
@@ -266,6 +267,14 @@ def generate_launch_description():
                 'fog_x/fog_y/fog_z must be set together, got: '
                 f'({fx}, {fy}, {fz})')
 
+        enabled_arg = fog_enabled.perform(context).strip().lower()
+        if enabled_arg not in ('true', 'false'):
+            raise RuntimeError(
+                f"fog_enabled must be 'true' or 'false', got: {enabled_arg}")
+        parts = []
+        if enabled_arg == 'true':
+            parts.append('emitting: {data: true}')
+
         # fog_size scales the (small) source emission box and the
         # initial puff size proportionally, so a bigger value gives a
         # wider, softer plume base. The base values are read from the
@@ -307,7 +316,6 @@ def generate_launch_description():
             k = size / base[0] if size is not None else 1.0
             # Only send the fields the user actually asked for; a
             # scalar None would make the whole message invalid.
-            parts = []
             if intensity is not None:
                 parts.append(f'rate: {{data: {intensity}}}')
             if size is not None:
@@ -317,9 +325,20 @@ def generate_launch_description():
                 parts.append(
                     f'particle_size: {{x: {psize * k}, y: {psize * k}, '
                     f'z: {psize * k}}}')
+        if parts:
             req = ', '.join(parts)
-            actions.append(ExecuteProcess(
-                cmd=emitter_cmd + ['-p', req], output='screen'))
+            cmd = emitter_cmd + ['-p', req]
+            if enabled_arg == 'true':
+                # On slow machines the 15 s timer can fire before the world
+                # and its topics exist. Repeat the idempotent enable while
+                # startup finishes so an early one-shot publish is not lost.
+                cmd = [
+                    'bash', '-c',
+                    'for i in {1..10}; do "$@"; '
+                    'if [ "$i" -lt 10 ]; then sleep 2; fi; done',
+                    'bash',
+                ] + cmd
+            actions.append(ExecuteProcess(cmd=cmd, output='screen'))
 
         # Wind: steers the smoke plume (emission direction + speed) and
         # stretches/dilutes the lidar density volume downwind to match.
@@ -372,6 +391,9 @@ def generate_launch_description():
             'yaw', default_value='-1.57',
             description='Spawn yaw in radians (counterclockwise from +x)'),
         DeclareLaunchArgument('headless', default_value='false'),
+        DeclareLaunchArgument(
+            'fog_enabled', default_value='false',
+            description="Enable smoke after startup: 'true' or 'false'"),
         DeclareLaunchArgument(
             'fog_x', default_value='', description='Fog x (requires fog_y/fog_z)'),
         DeclareLaunchArgument(

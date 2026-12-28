@@ -20,9 +20,11 @@ services:
       - __NV_PRIME_RENDER_OFFLOAD=1
       - __GLX_VENDOR_LIBRARY_NAME=nvidia
     volumes:
+      - ../../rugged_sim:/root/ros2_ws/src/rugged_sim:rw
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - /tmp/.docker.xauth:/tmp/.docker.xauth:rw
     command: >
       bash -c "source /opt/ros/jazzy/setup.bash &&
+      cd /root/ros2_ws && colcon build &&
       source /root/ros2_ws/install/setup.bash &&
-      ros2 launch rugged_sim gazebo.launch.py"
+      ros2 launch rugged_sim gazebo.launch.py fog_enabled:=true"

@@ -139,6 +139,7 @@ Launch arguments:
 | `world` | `worlds/forest_ground-100-easy.world` | world file to load |
 | `robot` | `vl400` | robot to simulate: `vl400` or `bunker` |
 | `headless` | `false` | no GUI, offscreen rendering |
+| `fog_enabled` | `false` | enable smoke after startup with `fog_enabled:=true` |
 | `gpu` | `true` | GPU-accelerated sensors (lidar/camera) |
 | `organize_cloud` | `false` | organize the VLP-16 cloud into rows (2D PointCloud2) |
 | `x` `y` `z` `yaw` | `0` `20` `5` `-1.57` | robot spawn pose override; see below |
@@ -399,7 +400,15 @@ The `gz-sim-particle-emitter-system` plugin (loaded by every world) exposes
 the emitter command topic and honors lifetime/velocity, so the fog can be
 toggled and moved at runtime.
 
-Activate / deactivate the fog:
+Smoke starts disabled by default. Enable it at launch with:
+
+```bash
+ros2 launch rugged_sim gazebo.launch.py fog_enabled:=true
+```
+
+With the supplied Docker Compose file, use `FOG_ENABLED=true docker compose up`.
+
+Activate / deactivate the fog at runtime:
 
 ```bash
 gz topic -t /model/fog_generator/link/fog_link/particle_emitter/emitter/cmd \
