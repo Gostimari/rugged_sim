@@ -5,6 +5,7 @@
 #include <gz/math/Pose3.hh>
 #include <gz/math/Vector3.hh>
 
+#include <algorithm>
 #include <array>
 #include <random>
 
@@ -25,9 +26,9 @@ struct FogVolume
   // FogModel::SetVolume so SigmaAt uses multiplications instead of
   // divisions (major per-ray cost saving for high-resolution clouds).
   gz::math::Vector3d invHalfSize{0.2, 0.1, 0.333333};
-  // Peak extinction coefficient [1/m] at the core. Calibrated against a
-  // real Hesai QT128 smoke-cannon bag: dense smoke gives a median scatter
-  // range of ~0.14 m with ~80% of returns inside 0.3 m.
+  // Peak extinction coefficient [1/m] at the core. The plugin derives this
+  // from the primary emitter and plume dilution; quantitative sensor
+  // calibration must be revalidated for each plume geometry.
   double sigmaMax = 6.0;
   // Fraction of the box (box-norm distance from the center, 0..1) that
   // keeps full density before the smoothstep ramp down to zero at the
@@ -93,6 +94,35 @@ struct FogVolume
   double coneRadius0 = 0.75;   // radius at the source [m]
   double coneSpread = 0.5;     // radius growth per meter downwind
   double coneLength = 5.0;     // axial length from the source [m]
+
+  // --- Bent-over expanding plume (20-node centerline + 3-D cross-sections) ---
+  // Preferred over coneShape for realistic wildfire smoke: the plume rises
+  // buoyantly from the fire source and bends smoothly into the wind with
+  // traveling lateral/vertical/axial meander waves, turbulent expansion,
+  // mass-conserving dilution, Gaussian-tapered edges, and transient
+  // expansion/dissipation gating baked into plumeSigma. Nodes are sampled
+  // uniformly along chord X in [0, plumeChordLength], anchored at
+  // volume-local x = plumeOriginX. Each node also carries a local tangent
+  // and cross-wind normal, so a strongly rising/bending plume is not
+  // treated as a horizontal sheet. RadiusX is axial puff diffusion; the
+  // center X at parameter u is u + plumeOriginX.
+  static constexpr int kPlumeNodes = 20;
+  bool plumeShape = false;
+  double plumeOriginX = 0.0;
+  double plumeChordLength = 10.0;
+  std::array<double, kPlumeNodes> plumeCenterY{};
+  std::array<double, kPlumeNodes> plumeCenterZ{};
+  std::array<double, kPlumeNodes> plumeRadiusX{};
+  std::array<double, kPlumeNodes> plumeRadiusY{};
+  std::array<double, kPlumeNodes> plumeRadiusZ{};
+  std::array<gz::math::Vector3d, kPlumeNodes> plumeTangent{};
+  std::array<gz::math::Vector3d, kPlumeNodes> plumeNormalY{};
+  // Precomputed symmetric ellipsoid quadratic forms in the volume frame:
+  // {XX, XY, XZ, YY, YZ, ZZ}. Interpolating these coefficients keeps the
+  // local-frame density evaluation scalar and avoids per-ray vector
+  // normalization/cross products on high-resolution clouds.
+  std::array<std::array<double, 6>, kPlumeNodes> plumeQuadratic{};
+  std::array<double, kPlumeNodes> plumeSigma{};
 };
 
 struct RayResult
@@ -154,6 +184,18 @@ class FogModel
     // conversion to a rotation matrix once here rather than once per ray.
     this->invRot = gz::math::Matrix3d(_volume.pose.Rot().Inverse());
     this->center = _volume.pose.Pos();
+    // Plume constants are shared by every density sample and every ray in
+    // the frame. Compute them once with the same operations SigmaAt used to
+    // repeat per sample.
+    this->plumeRStart = std::max({1e-3, _volume.plumeRadiusX[0],
+        _volume.plumeRadiusY[0], _volume.plumeRadiusZ[0]});
+    this->plumeREnd = std::max({1e-3,
+        _volume.plumeRadiusX[FogVolume::kPlumeNodes - 1],
+        _volume.plumeRadiusY[FogVolume::kPlumeNodes - 1],
+        _volume.plumeRadiusZ[FogVolume::kPlumeNodes - 1]});
+    this->plumeChord = std::max(1e-6, _volume.plumeChordLength);
+    this->plumeCore = std::min(0.99, std::max(0.0, _volume.coreFraction));
+    this->plumeCore2 = this->plumeCore * this->plumeCore;
   }
   public: const FogVolume &Volume() const { return this->volume; }
   public: void SetActive(bool _active) { this->active = _active; }
@@ -180,11 +222,31 @@ class FogModel
                              const gz::math::Vector3d &_dir, double _range,
                              std::mt19937 &_rng) const;
 
+  // Frame-batched variant: the world-to-volume origin transform is constant
+  // for all rays from one sensor pose. _localOrigin is in the volume frame;
+  // _dir remains in the world frame and is transformed exactly as in
+  // ApplyRay. This avoids repeating the same origin matrix multiply per ray.
+  public: gz::math::Vector3d LocalOrigin(
+      const gz::math::Vector3d &_worldOrigin) const
+  {
+    return this->invRot * (_worldOrigin - this->center);
+  }
+  public: RayResult ApplyRayWithLocalOrigin(
+      const gz::math::Vector3d &_localOrigin,
+      const gz::math::Vector3d &_dir, double _range,
+      std::mt19937 &_rng) const;
+
   private: FogVolume volume;
   private: bool active = false;
   // Frame-constant world->volume transform, initialized by SetVolume.
   private: gz::math::Matrix3d invRot{gz::math::Matrix3d::Identity};
   private: gz::math::Vector3d center{gz::math::Vector3d::Zero};
+  // Frame-constant plume values initialized by SetVolume.
+  private: double plumeRStart = 1e-3;
+  private: double plumeREnd = 1e-3;
+  private: double plumeChord = 1e-6;
+  private: double plumeCore = 0.0;
+  private: double plumeCore2 = 0.0;
 
   // Tileable 3D value-noise lattice (32^3 cells, wraps at the edges so
   // the wind can advect the pattern indefinitely). Initialized once

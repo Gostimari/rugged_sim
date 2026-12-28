@@ -27,4 +27,5 @@ services:
       bash -c "source /opt/ros/jazzy/setup.bash &&
       cd /root/ros2_ws && colcon build &&
       source /root/ros2_ws/install/setup.bash &&
-      ros2 launch rugged_sim gazebo.launch.py fog_enabled:=true"
+      { rviz2 -d /root/ros2_ws/src/rugged_sim/docker/shared_folder/rugged_sim.rviz & } &&
+      ros2 launch rugged_sim gazebo.launch.py robot:=bunker fog_enabled:=true fog_intensity:=400 fog_size:=2.0"

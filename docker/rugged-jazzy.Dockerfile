@@ -58,13 +58,13 @@ RUN apt -y install \
 ENV ROS2_WS=/root/ros2_ws
 RUN mkdir -p $ROS2_WS/src
 
-WORKDIR $ROS2_WS/src
-RUN git lfs install
-RUN git clone -b dev https://github.com/Gostimari/rugged_sim.git
+#WORKDIR $ROS2_WS/src
+#RUN git lfs install
+#RUN git clone -b dev https://github.com/Gostimari/rugged_sim.git
 
 #Compile workspace
-WORKDIR $ROS2_WS
-RUN . /opt/ros/$ROS_DISTRO/setup.sh && colcon build
+#WORKDIR $ROS2_WS
+#RUN . /opt/ros/$ROS_DISTRO/setup.sh && colcon build
 
 RUN echo "source /opt/ros/$ROS_DISTRO/setup.bash" >> ~/.bashrc
 RUN echo "source /root/ros2_ws/install/setup.bash" >> ~/.bashrc

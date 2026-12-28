@@ -126,11 +126,10 @@
    </visual>
 </link>
 
-<joint name="right_wheel_fake_joint" type="continuous">
+<joint name="right_wheel_fake_joint" type="fixed">
   <origin rpy="0 0 0" xyz="${-(wheel_radius)} ${wheel_length/2 + base_y_size/2 - 0.15} ${-(base_z_size/2 + wheel_vertical_offset - wheel_radius)}"/>
   <child link="right_wheel_fake_link" />
   <parent link="chassis_link"/>
-  <axis rpy="0 0 0" xyz="0 1 0"/>
 </joint>
 
 <!-- #######################################################################################################-->
@@ -168,11 +167,10 @@
    </visual>
 </link>
 
-<joint name="left_wheel_fake_joint" type="continuous">
+<joint name="left_wheel_fake_joint" type="fixed">
   <origin rpy="0 0 0" xyz="${-(wheel_radius)} ${-(wheel_length/2 + base_y_size/2 - 0.15)} ${-(base_z_size/2 + wheel_vertical_offset - wheel_radius)}"/>
   <child link="left_wheel_fake_link" />
   <parent link="chassis_link"/>
-  <axis rpy="0 0 0" xyz="0 1 0"/>
 </joint>
 
 <!-- #######################################################################################################-->
@@ -438,7 +436,7 @@
 <!-- plate. The TrackVisual system built by this package drives the    -->
 <!-- joints along the belt loop (convex hull of the two belt circles). -->
 <!-- ================================================================= -->
-<xacro:property name="track_anim_plate_count" value="24" />
+<xacro:property name="track_anim_plate_count" value="12" />
 <!-- Loop center (x z) in the track link frame: centroid of the three
      belt circles (0.555, 0.501), (1.005, 0.501) and (1.755, 0.25). -->
 <xacro:property name="track_anim_center_x" value="1.105" />
@@ -477,7 +475,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="1.5708 0 0"/>
       <geometry>
-        <cylinder radius="0.012" length="0.30"/>
+        <cylinder radius="0.015" length="0.30"/>
       </geometry>
       <material name="tread">
         <color rgba="0.05 0.05 0.05 1"/>
@@ -634,10 +632,9 @@
        circulating around the loop. -->
   <gazebo>
     <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <update_rate>30</update_rate>
       <joint_name>right_wheel_joint</joint_name>
       <joint_name>left_wheel_joint</joint_name>
-      <joint_name>right_wheel_fake_joint</joint_name>
-      <joint_name>left_wheel_fake_joint</joint_name>
       <joint_name>livox_hap_joint</joint_name>
       <joint_name>track_left_wheel_joint</joint_name>
       <joint_name>track_right_wheel_joint</joint_name>

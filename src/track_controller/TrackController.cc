@@ -425,12 +425,8 @@ void TrackController::PreUpdate(
     return;
   }
 
-  // Cache poses
-  this->dataPtr->linkWorldPose = worldPose(this->dataPtr->linkEntity, _ecm);
-  for (auto& collisionEntity : this->dataPtr->trackCollisions)
-    this->dataPtr->collisionsWorldPose[collisionEntity] =
-      worldPose(collisionEntity, _ecm);
-
+  // Compute limited velocity BEFORE caching collision poses: at rest
+  // ComputeSurfaceProperties early-returns without reading them.
   std::chrono::steady_clock::duration lastCommandTimeCopy;
   {
     std::lock_guard<std::mutex> lock(this->dataPtr->cmdMutex);
@@ -455,6 +451,15 @@ void TrackController::PreUpdate(
     this->dataPtr->limitedVelocity,  // in-out parameter
     this->dataPtr->prevVelocity,
     this->dataPtr->prevPrevVelocity, _info.dt);
+
+  // Cache poses only when moving (ComputeSurfaceProperties skips at rest).
+  if (std::fabs(this->dataPtr->limitedVelocity) >= 1e-9)
+  {
+    this->dataPtr->linkWorldPose = worldPose(this->dataPtr->linkEntity, _ecm);
+    for (auto& collisionEntity : this->dataPtr->trackCollisions)
+      this->dataPtr->collisionsWorldPose[collisionEntity] =
+        worldPose(collisionEntity, _ecm);
+  }
 
   // Integrate track position
   const double dtSec = std::chrono::duration<double>(_info.dt).count();
@@ -485,6 +490,11 @@ void TrackController::PostUpdate(const UpdateInfo &_info,
     return;
   }
   this->dataPtr->lastOdometryPubTime = _info.simTime;
+
+  if (!this->dataPtr->odometryPub.HasConnections())
+  {
+    return;
+  }
 
 
   // Construct the odometry message and publish it:

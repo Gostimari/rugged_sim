@@ -3,7 +3,10 @@
     <world name="forest_ground-100-hard">
         <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics" />
         <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands" />
-        <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster" />
+        <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster">
+            <state_hertz>20</state_hertz>
+            <dynamic_pose_hertz>20</dynamic_pose_hertz>
+        </plugin>
         <plugin filename="gz-sim-particle-emitter-system" name="gz::sim::systems::ParticleEmitter" />
         <!-- Particle emitter system: creates the /model/.../particle_emitter/.../cmd topic
              used to enable/disable fog at runtime. -->
@@ -36,7 +39,7 @@
              the magnetometer: mostly horizontal, pointing ~north. -->
         <magnetic_field>5.5645e-6 22.8758e-6 -42.3884e-6</magnetic_field>
         <light name="sun" type="directional">
-            <cast_shadows>true</cast_shadows>
+            <cast_shadows>false</cast_shadows>
             <pose>0 0 10 0 0 0</pose>
             <diffuse>0.8 0.8 0.8 1</diffuse>
             <specular>0.2 0.2 0.2 1</specular>
@@ -49,7 +52,7 @@
             <direction>-0.5 0.1 -0.9</direction>
         </light>
         <scene>
-            <ambient>0.4 0.4 0.4 1</ambient>
+            <ambient>0.48 0.48 0.48 1</ambient>
             <background>0.7 0.8 0.9 1</background>
         </scene>
         <light name="ambient" type="directional">
@@ -58,18 +61,6 @@
             <diffuse>0.6 0.6 0.6 1</diffuse>
             <specular>0.1 0.1 0.1 1</specular>
             <direction>0.1 0.1 -0.9</direction>
-        </light>
-        <light name="point_light" type="point">
-            <cast_shadows>false</cast_shadows>
-            <pose>0 0 15 0 0 0</pose>
-            <diffuse>0.3 0.3 0.3 1</diffuse>
-            <specular>0.05 0.05 0.05 1</specular>
-            <attenuation>
-                <range>50</range>
-                <constant>0.5</constant>
-                <linear>0.01</linear>
-                <quadratic>0.001</quadratic>
-            </attenuation>
         </light>
         <include>
             <uri>model://ground-100-hard</uri>

@@ -89,6 +89,8 @@ private:
   rclcpp::Node::SharedPtr ros_node_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pointcloud_pub_;
   rclcpp::Publisher<livox_laser_simulation::msg::CustomMsg>::SharedPtr custom_msg_pub_;
+  std::vector<sensor_msgs::msg::PointField> cached_fields_;
+  uint32_t cached_point_step_{12};
   std::mutex mutex_;
   // Destroy the subscriber before state used by its callback.
   gz::transport::Node transport_node_;

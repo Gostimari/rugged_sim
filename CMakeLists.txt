@@ -1,6 +1,14 @@
 cmake_minimum_required(VERSION 3.8)
 project(rugged_sim)
 
+# The sensor and fog plugins are CPU-intensive. colcon does not select a
+# build type by default, which otherwise leaves these libraries unoptimized.
+# Use the standard Release flags (no fast-math or architecture-specific
+# flags) unless the caller explicitly chose a configuration.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -184,6 +192,7 @@ target_compile_features(fog-lidar-effect-system PUBLIC cxx_std_17)
 target_include_directories(fog-lidar-effect-system PRIVATE include)
 target_link_libraries(fog-lidar-effect-system
   PRIVATE
+    rclcpp::rclcpp
     ${GZ_SIM_TARGET}
     ${GZ_MATH_TARGET}
     ${GZ_MSGS_TARGET}
@@ -208,6 +217,7 @@ install(DIRECTORY
 
 install(PROGRAMS
   scripts/magnetometer_for_simulation.py
+  scripts/fog_emitter_command.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

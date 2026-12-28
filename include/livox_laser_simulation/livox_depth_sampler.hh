@@ -15,6 +15,9 @@ struct ScanPoint
 {
   double azimuth;
   double elevation;
+  double ux;
+  double uy;
+  double uz;
   uint8_t line;
 };
 

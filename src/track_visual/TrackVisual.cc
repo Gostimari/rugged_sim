@@ -132,6 +132,9 @@ struct TrackVisualPrivate
     /// \brief Unwrapped belt phase [m].
     double phase{0.0};
 
+    /// \brief True when stationary and all plate joints are settled on target.
+    bool settled{false};
+
     /// \brief Velocity subscription callback object.
     std::unique_ptr<TrackCallback> callback;
 
@@ -913,8 +916,44 @@ void TrackVisual::PreUpdate(
     }
 
     const double vel = track.vel;
+    const bool stationary = std::fabs(vel) < 1e-6;
+    if (!stationary)
+    {
+      track.settled = false;
+    }
     track.phase += vel * dt;
 
+    if (stationary && track.settled)
+    {
+      bool drifted = false;
+      for (std::size_t i = 0; i < this->dataPtr->plateCount; ++i)
+      {
+        const double s = track.phase +
+            static_cast<double>(i) * this->dataPtr->pitch;
+        const double laps = std::floor(s / this->dataPtr->loopLength);
+        const double u = s - laps * this->dataPtr->loopLength;
+        double psi, r, dpsi, dr;
+        this->Sample(u, psi, r, dpsi, dr);
+        const double psiTarget = psi + 2.0 * GZ_PI * laps;
+        const double psiActual = JointPosOr(
+            _ecm, track.armJoints[i], psiTarget);
+        const double rActual = JointPosOr(
+            _ecm, track.slideJoints[i], r);
+        if (std::fabs(psiTarget - psiActual) > 2e-3 ||
+            std::fabs(r - rActual) > 2e-3)
+        {
+          drifted = true;
+          break;
+        }
+      }
+      if (!drifted)
+      {
+        continue;
+      }
+      track.settled = false;
+    }
+
+    double maxErr = 0.0;
     for (std::size_t i = 0; i < this->dataPtr->plateCount; ++i)
     {
       const double s = track.phase +
@@ -930,19 +969,35 @@ void TrackVisual::PreUpdate(
           _ecm, track.armJoints[i], psiTarget);
       const double rActual = JointPosOr(
           _ecm, track.slideJoints[i], r);
+      const double errPsi = psiTarget - psiActual;
+      const double errR = r - rActual;
+      if (stationary)
+      {
+        maxErr = std::max(maxErr, std::max(std::fabs(errPsi), std::fabs(errR)));
+      }
 
       // Feed-forward plus position feedback.
-      double vArm = dpsi * vel +
-          this->dataPtr->gain * (psiTarget - psiActual);
+      double vArm = dpsi * vel + this->dataPtr->gain * errPsi;
       vArm = std::min(std::max(vArm, -30.0), 30.0);
-      double vSlide = dr * vel +
-          this->dataPtr->gain * (r - rActual);
+      double vSlide = dr * vel + this->dataPtr->gain * errR;
       vSlide = std::min(std::max(vSlide, -10.0), 10.0);
 
       _ecm.SetComponentData<gz::sim::components::JointVelocityCmd>(
           track.armJoints[i], {vArm});
       _ecm.SetComponentData<gz::sim::components::JointVelocityCmd>(
           track.slideJoints[i], {vSlide});
+    }
+
+    if (stationary && maxErr < 1e-3)
+    {
+      for (std::size_t i = 0; i < this->dataPtr->plateCount; ++i)
+      {
+        _ecm.SetComponentData<gz::sim::components::JointVelocityCmd>(
+            track.armJoints[i], {0.0});
+        _ecm.SetComponentData<gz::sim::components::JointVelocityCmd>(
+            track.slideJoints[i], {0.0});
+      }
+      track.settled = true;
     }
   }
 }

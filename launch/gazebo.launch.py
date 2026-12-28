@@ -1,7 +1,11 @@
+import math
 import os
 import re
 import subprocess
+import sys
 import tempfile
+import uuid
+import xml.etree.ElementTree as ET
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 
@@ -11,8 +15,9 @@ from launch.actions import (
     ExecuteProcess,
     IncludeLaunchDescription,
     OpaqueFunction,
-    TimerAction,
+    RegisterEventHandler,
 )
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import IfElseSubstitution, LaunchConfiguration
 from launch_ros.actions import Node
@@ -22,6 +27,38 @@ def generate_launch_description():
     pkg_share = get_package_share_directory('rugged_sim')
     bridge_file = os.path.join(pkg_share, 'config', 'bridge.yaml')
     default_world = os.path.join(pkg_share, 'worlds', 'forest_ground-50-medium.world')
+    default_gui_config = os.path.join(pkg_share, 'config', 'gazebo_gui.config')
+
+    # Read the public primary emitter once so presets and argument help stay
+    # synchronized with the authored model instead of duplicating its values.
+    fog_model_file = os.path.join(
+        pkg_share, 'models', 'Fog Generator', 'model.sdf')
+    fog_base_size = [1.2, 1.2, 0.6]
+    fog_base_particle_size = 0.65
+    fog_default_rate = None
+    try:
+        fog_root = ET.parse(fog_model_file).getroot()
+        primary = fog_root.find(
+            "./model/link[@name='fog_link']/"
+            "particle_emitter[@name='emitter']")
+        if primary is not None:
+            size_values = [
+                float(v) for v in primary.findtext('size', '').split()]
+            particle_values = [
+                float(v) for v in primary.findtext('particle_size', '').split()]
+            rate_value = float(primary.findtext('rate', ''))
+            if len(size_values) == 3 and particle_values:
+                fog_base_size = size_values
+                fog_base_particle_size = particle_values[0]
+                fog_default_rate = rate_value
+    except (OSError, ET.ParseError, TypeError, ValueError):
+        # Keep the previous fallback behavior; Gazebo will report a malformed
+        # or missing model when it loads the world.
+        pass
+
+    # Shared only when a position override must finish before emission.
+    fog_wait_file = os.path.join(
+        tempfile.gettempdir(), f'rugged_sim_fog_{uuid.uuid4().hex}.ready')
 
     # Robots selectable with the 'robot' launch argument. Each entry
     # holds the xacro to expand and the extra xacro arguments it takes:
@@ -60,6 +97,7 @@ def generate_launch_description():
     )
 
     world = LaunchConfiguration('world')
+    gui_config = LaunchConfiguration('gui_config')
     robot = LaunchConfiguration('robot')
     gpu = LaunchConfiguration('gpu')
     organize_cloud = LaunchConfiguration('organize_cloud')
@@ -112,6 +150,8 @@ def generate_launch_description():
         world,
         ' -r ',
         IfElseSubstitution(headless, ' -s --headless-rendering', ''),
+        ' --gui-config ',
+        gui_config,
     ]
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -119,6 +159,22 @@ def generate_launch_description():
         ),
         launch_arguments={'gz_args': gz_args}.items(),
     )
+
+    def after_success(action, next_actions, description):
+        """Run dependent actions only after a process exits with code zero."""
+        def on_exit(event, context):
+            if event.returncode != 0:
+                print(
+                    f'[rugged_sim] {description} failed with exit code '
+                    f'{event.returncode}; skipping dependent actions',
+                    file=sys.stderr)
+                return None
+            if callable(next_actions):
+                return next_actions(context)
+            return next_actions
+
+        return RegisterEventHandler(
+            OnProcessExit(target_action=action, on_exit=on_exit))
 
     # Expand the selected robot's xacro once, then use the result for
     # both robot_state_publisher (the TF tree) and the Gazebo spawn.
@@ -153,26 +209,34 @@ def generate_launch_description():
         with open(urdf_out) as f:
             urdf_text = f.read()
 
+        create = Node(
+            package='ros_gz_sim',
+            executable='create',
+            arguments=[
+                '-name', robot_arg,
+                '-file', urdf_out,
+                '-x', str(spawn_pose[0]),
+                '-y', str(spawn_pose[1]),
+                '-z', str(spawn_pose[2]),
+                '-Y', str(yaw_arg),
+            ],
+            output='screen',
+        )
         return [
+            # launch_fog is defined before the launch starts. Deferring it
+            # until create exits avoids both the old fixed delay and a race
+            # with robot creation.
+            after_success(
+                create,
+                lambda context: OpaqueFunction(function=launch_fog),
+                'Robot creation'),
             Node(
                 package='robot_state_publisher',
                 executable='robot_state_publisher',
                 parameters=[{'robot_description': urdf_text, 'use_sim_time': True}],
                 output='screen',
             ),
-            Node(
-                package='ros_gz_sim',
-                executable='create',
-                arguments=[
-                    '-name', robot_arg,
-                    '-file', urdf_out,
-                    '-x', str(spawn_pose[0]),
-                    '-y', str(spawn_pose[1]),
-                    '-z', str(spawn_pose[2]),
-                    '-Y', str(yaw_arg),
-                ],
-                output='screen',
-            ),
+            create,
         ]
 
     spawn = OpaqueFunction(function=launch_robot)
@@ -218,11 +282,11 @@ def generate_launch_description():
     # Optional fog presets. The Fog Generator model included by each
     # world sits next to the robot spawn; passing fog_x/fog_y/fog_z (all
     # three) moves it once Gazebo is up, via the gz set_pose service.
-    # fog_intensity (emission rate, particles/s) and fog_size (the
-    # widest horizontal extent of the fog cloud, in meters) retune the
-    # emitter via its cmd topic. With no arguments the fog keeps the
-    # values from the world file.
-    def launch_fog(context):
+    # fog_intensity (primary emission rate, particles/s) and fog_size
+    # (the compact source width, in meters) retune the primary emitter;
+    # the plugin mirrors proportional presets to the other plume stages.
+    # With no arguments the fog keeps the values from the world file.
+    def launch_fog(context, helper_only=False):
         world_path = world.perform(context)
         world_name = 'forest_ground-100-easy'
         try:
@@ -232,36 +296,39 @@ def generate_launch_description():
                 world_name = match.group(1)
         except OSError:
             pass
-        emitter_cmd = [
-            'gz', 'topic',
-            '-t', '/model/fog_generator/link/fog_link/'
-                  'particle_emitter/emitter/cmd',
-            '-m', 'gz.msgs.ParticleEmitter',
-        ]
+        emitter_topic = (
+            '/model/fog_generator/link/fog_link/'
+            'particle_emitter/emitter/cmd')
         actions = []
+        position_action = None
 
         fx, fy, fz = (
             fog_x.perform(context), fog_y.perform(context), fog_z.perform(context))
         if fx and fy and fz:
-            if not (fx.replace('.', '').replace('-', '').isdigit()
-                    and fy.replace('.', '').replace('-', '').isdigit()
-                    and fz.replace('.', '').replace('-', '').isdigit()):
+            try:
+                position = (float(fx), float(fy), float(fz))
+            except ValueError:
                 raise RuntimeError(
                     'fog_x/fog_y/fog_z must all be set to numbers, '
                     f'got: ({fx}, {fy}, {fz})')
-            actions.append(ExecuteProcess(
+            if not all(math.isfinite(v) for v in position):
+                raise RuntimeError(
+                    'fog_x/fog_y/fog_z must be finite, got: '
+                    f'({fx}, {fy}, {fz})')
+            position_action = ExecuteProcess(
                 cmd=[
                     'gz', 'service',
                     '-s', f'/world/{world_name}/set_pose',
                     '--reqtype', 'gz.msgs.Pose',
                     '--reptype', 'gz.msgs.Boolean',
-                    '--timeout', '300',
-                    '--req', (f'name: "fog_generator", '
-                              f'position: {{x: {fx}, y: {fy}, z: {fz}}}, '
-                              'orientation: {w: 1.0}'),
+                    '--timeout', '120000',
+                    '--req', (
+                        f'name: "fog_generator", position: {{x: {position[0]:g}, '
+                        f'y: {position[1]:g}, z: {position[2]:g}}}, '
+                        'orientation: {w: 1.0}'),
                 ],
                 output='screen',
-            ))
+            )
         elif fx or fy or fz:
             raise RuntimeError(
                 'fog_x/fog_y/fog_z must be set together, got: '
@@ -271,14 +338,14 @@ def generate_launch_description():
         if enabled_arg not in ('true', 'false'):
             raise RuntimeError(
                 f"fog_enabled must be 'true' or 'false', got: {enabled_arg}")
-        parts = []
+        preset = {}
         if enabled_arg == 'true':
-            parts.append('emitting: {data: true}')
+            preset['emitting'] = True
 
         # fog_size scales the (small) source emission box and the
         # initial puff size proportionally, so a bigger value gives a
         # wider, softer plume base. The base values are read from the
-        # model's authored emitter size below.
+        # model's authored emitter when the launch description is created.
         intensity_arg = fog_intensity.perform(context)
         size_arg = fog_size.perform(context)
         try:
@@ -288,57 +355,87 @@ def generate_launch_description():
             raise RuntimeError(
                 'fog_intensity and fog_size must be numbers, got: '
                 f'({intensity_arg}, {size_arg})')
-        if size is not None and size <= 0:
-            raise RuntimeError(f'fog_size must be positive, got: {size_arg}')
-        if intensity is not None or size is not None:
-            # The model's authored emitter size: fog_size scales it
-            # uniformly, preserving whatever orientation the model
-            # uses (the axis order is remapped by the particle
-            # renderer, so no axis is treated specially here).
-            base = [1.5, 1.5, 1.5]
-            psize = 1.2
-            try:
-                model_sdf = os.path.join(
-                    pkg_share, 'models', 'Fog Generator', 'model.sdf')
-                with open(model_sdf) as mf:
-                    content = mf.read()
-                m = re.search(r'<size>([^<]+)</size>', content)
-                if m:
-                    vals = [float(v) for v in m.group(1).split()]
-                    if len(vals) == 3:
-                        base = vals
-                m = re.search(r'<particle_size>([^<]+)</particle_size>',
-                              content)
-                if m:
-                    psize = float(m.group(1).split()[0])
-            except OSError:
-                pass
-            k = size / base[0] if size is not None else 1.0
-            # Only send the fields the user actually asked for; a
-            # scalar None would make the whole message invalid.
-            if intensity is not None:
-                parts.append(f'rate: {{data: {intensity}}}')
-            if size is not None:
-                parts.append(
-                    f'size: {{x: {base[0] * k}, y: {base[1] * k}, '
-                    f'z: {base[2] * k}}}')
-                parts.append(
-                    f'particle_size: {{x: {psize * k}, y: {psize * k}, '
-                    f'z: {psize * k}}}')
-        if parts:
-            req = ', '.join(parts)
-            cmd = emitter_cmd + ['-p', req]
-            if enabled_arg == 'true':
-                # On slow machines the 15 s timer can fire before the world
-                # and its topics exist. Repeat the idempotent enable while
-                # startup finishes so an early one-shot publish is not lost.
-                cmd = [
-                    'bash', '-c',
-                    'for i in {1..10}; do "$@"; '
-                    'if [ "$i" -lt 10 ]; then sleep 2; fi; done',
-                    'bash',
-                ] + cmd
-            actions.append(ExecuteProcess(cmd=cmd, output='screen'))
+        if intensity is not None and (
+                not math.isfinite(intensity) or intensity < 0):
+            raise RuntimeError(
+                f'fog_intensity must be finite and non-negative, got: {intensity_arg}')
+        if size is not None and (not math.isfinite(size) or size <= 0):
+            raise RuntimeError(
+                f'fog_size must be finite and positive, got: {size_arg}')
+        if enabled_arg == 'false' and (intensity is not None or size is not None):
+            # An explicit preset while disabled must not accidentally leave a
+            # previously enabled emitter running. No-argument default-off
+            # behavior is unchanged because preset is empty in that case.
+            preset['emitting'] = False
+        if intensity is not None:
+            preset['rate'] = intensity
+        if size is not None:
+            # Scale uniformly, preserving the model's axis orientation.
+            base = list(fog_base_size)
+            psize = fog_base_particle_size
+            k = size / base[0]
+            preset['size'] = tuple(v * k for v in base)
+            preset['particle_size'] = (psize * k,) * 3
+        if preset:
+            # Primary needs both the plugin callback and native consumer;
+            # secondary and fire topics need their native consumer. The
+            # helper keeps one discovery node alive instead of repeatedly
+            # starting short-lived `gz topic` processes.
+            is_headless = headless.perform(context).strip().lower() == 'true'
+            topic_checks = [
+                (emitter_topic, 2),
+                ('/model/fog_generator/link/fire_link/particle_emitter/fire_emitter/cmd', 1),
+            ] + [
+                (f'/model/fog_generator/link/fog_stage_{i}/particle_emitter/emitter_{i}/cmd', 1)
+                for i in range(2, 7)
+            ]
+            if not is_headless:
+                # Wait for the Gazebo GUI (GuiRunner/GzSceneManager) to
+                # subscribe to world state before sending the one-shot startup
+                # command, otherwise it misses initial ParticleEmitterCmds.
+                topic_checks.append((f'/world/{world_name}/state', 1))
+            helper = os.path.join(
+                get_package_prefix('rugged_sim'), 'lib', 'rugged_sim',
+                'fog_emitter_command.py')
+            cmd = [
+                sys.executable, helper,
+                '--topic', emitter_topic,
+                '--timeout', '120',
+                '--robot-topic',
+                f'/world/{world_name}/model/{robot.perform(context)}/joint_state',
+            ]
+            if not is_headless:
+                cmd.extend([
+                    '--gui-topic', '/gui/camera/pose',
+                    '--settle-seconds', '2.0',
+                ])
+            if position_action is not None:
+                cmd.extend(['--wait-file', fog_wait_file])
+            for topic, expected in topic_checks:
+                cmd.extend(['--require', f'{topic}={expected}'])
+            if 'emitting' in preset:
+                cmd.extend(['--emitting', 'true' if preset['emitting'] else 'false'])
+            if 'rate' in preset:
+                cmd.extend(['--rate', str(preset['rate'])])
+            if 'size' in preset:
+                cmd.extend(['--size'] + [str(v) for v in preset['size']])
+            if 'particle_size' in preset:
+                cmd.extend(['--particle-size'] +
+                           [str(v) for v in preset['particle_size']])
+            if helper_only:
+                helper_action = ExecuteProcess(cmd=cmd, output='screen')
+                if position_action is not None:
+                    return [
+                        after_success(
+                            position_action,
+                            [ExecuteProcess(cmd=['touch', fog_wait_file])],
+                            'Fog position command'),
+                        position_action,
+                        helper_action,
+                    ]
+                return [helper_action]
+        if helper_only:
+            return [position_action] if position_action is not None else []
 
         # Wind: steers the smoke plume (emission direction + speed) and
         # stretches/dilutes the lidar density volume downwind to match.
@@ -355,6 +452,10 @@ def generate_launch_description():
                 raise RuntimeError(
                     'wind_x/wind_y/wind_z must be numbers, got: '
                     f'({wx}, {wy}, {wz})')
+            if not all(math.isfinite(v) for v in wvals):
+                raise RuntimeError(
+                    'wind_x/wind_y/wind_z must be finite, got: '
+                    f'({wx}, {wy}, {wz})')
             actions.append(ExecuteProcess(
                 cmd=['gz', 'topic', '-t', '/model/fog_generator/wind',
                      '-m', 'gz.msgs.Vector3d',
@@ -366,10 +467,14 @@ def generate_launch_description():
                 'wind_x/wind_y/wind_z must be set together, got: '
                 f'({wx}, {wy}, {wz})')
 
-        # Give Gazebo time to create the world and its topics.
-        return [TimerAction(period=15.0, actions=actions)]
+        # Position and the emitter helper were started with Gazebo. Only wind
+        # remains tied to the robot-creation event.
+        return actions
 
-    fog_preset = OpaqueFunction(function=launch_fog)
+    def launch_fog_helper(context):
+        return launch_fog(context, helper_only=True)
+
+    fog_helper = OpaqueFunction(function=launch_fog_helper)
 
     magnetometer = Node(
         package='rugged_sim',
@@ -379,6 +484,11 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value=default_world),
+        DeclareLaunchArgument(
+            'gui_config', default_value=default_gui_config,
+            description='Gazebo GUI layout; the default keeps 8x GUI MSAA '
+                        'enabled to avoid partial-frame flicker; sensor-camera '
+                        'anti-aliasing is independent'),
         DeclareLaunchArgument(
             'robot', default_value='vl400', choices=list(robots),
             description='Robot to simulate: vl400 or bunker'),
@@ -393,7 +503,7 @@ def generate_launch_description():
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument(
             'fog_enabled', default_value='false',
-            description="Enable smoke after startup: 'true' or 'false'"),
+            description="Enable smoke as soon as the robot is spawned: 'true' or 'false'"),
         DeclareLaunchArgument(
             'fog_x', default_value='', description='Fog x (requires fog_y/fog_z)'),
         DeclareLaunchArgument(
@@ -402,12 +512,14 @@ def generate_launch_description():
             'fog_z', default_value='', description='Fog z (requires fog_x/fog_y)'),
         DeclareLaunchArgument(
             'fog_intensity', default_value='',
-            description='Fog emission rate in particles/s '
-                        '(model default: 400)'),
+            description=(
+                f'Fog emission rate in particles/s (model default: {fog_default_rate:g})'
+                if fog_default_rate is not None else
+                'Fog emission rate in particles/s (authored model default)')),
         DeclareLaunchArgument(
             'fog_size', default_value='',
             description='Fog source region width in meters '
-                        '(model default: 1.5)'),
+                        f'(model default: {fog_base_size[0]:g})'),
         DeclareLaunchArgument(
             'wind_x', default_value='',
             description='Wind x component in m/s, world frame '
@@ -420,9 +532,9 @@ def generate_launch_description():
             'wind_z', default_value='',
             description='Wind z component in m/s, world frame '
                         '(requires wind_x/wind_y)'),
+        fog_helper,
         gz_sim,
         spawn,
         bridge,
-        fog_preset,
         magnetometer,
     ])

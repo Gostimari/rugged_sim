@@ -22,22 +22,32 @@ namespace fog_effect
 
 namespace
 {
-// Minimal rotation that maps +X onto the given direction (used to align
-// the fog link's emission axis with the wind). Handles the parallel and
-// antiparallel degenerate cases.
+// Zero-roll rotation that maps +X onto the given direction (used to align
+// each smoke link's emission axis with the wind). Matches SDF (0, pitch, yaw)
+// authored poses exactly so there is zero roll jump on wind changes.
 gz::math::Quaterniond RotationFromXTo(const gz::math::Vector3d &_dir)
 {
   const gz::math::Vector3d v = _dir.Normalized();
-  const double dot = std::max(-1.0, std::min(1.0, v.X()));
-  if (dot >= 1.0 - 1e-12)
-    return gz::math::Quaterniond::Identity;
-  if (dot <= -1.0 + 1e-12)
-    // antiparallel: 180 deg about Z (any axis perpendicular to X works)
-    return gz::math::Quaterniond(0.0, 0.0, GZ_PI);
-  gz::math::Vector3d axis = gz::math::Vector3d::UnitX.Cross(v);
-  axis.Normalize();
-  return gz::math::Quaterniond(axis, std::acos(dot));
+  const double hLen = std::hypot(v.X(), v.Y());
+  if (hLen > 1e-6)
+  {
+    const double yaw = std::atan2(v.Y(), v.X());
+    const double pitch = -std::asin(std::max(-1.0, std::min(1.0, v.Z())));
+    return gz::math::Quaterniond(0.0, pitch, yaw);
+  }
+  return gz::math::Quaterniond(0.0, v.Z() >= 0.0 ? -GZ_PI * 0.5 : GZ_PI * 0.5, 0.0);
 }
+
+// Primary preset fields are mirrored independently. In particular, a
+// rate-only command must not resend particle_size and recreate Ogre systems.
+constexpr unsigned int kEmitterRateField = 1u << 0;
+constexpr unsigned int kEmitterSizeField = 1u << 1;
+constexpr unsigned int kEmitterParticleSizeField = 1u << 2;
+constexpr unsigned int kEmitterLifetimeField = 1u << 3;
+constexpr unsigned int kEmitterScaleRateField = 1u << 4;
+constexpr unsigned int kAllEmitterFields = kEmitterRateField |
+    kEmitterSizeField | kEmitterParticleSizeField | kEmitterLifetimeField |
+    kEmitterScaleRateField;
 }  // namespace
 
 //////////////////////////////////////////////////
@@ -115,6 +125,10 @@ void FogLidarEffect::Configure(
         cfgPtr->elMax = elem->Get<double>("el_max", 0.0).first;
       }
       cfgPtr->pinhole = elem->Get<bool>("pinhole", false).first;
+      cfgPtr->demandDriven =
+          elem->Get<bool>("demand_driven", false).first;
+      cfgPtr->demandRosTopic =
+          elem->Get<std::string>("demand_ros_topic", "").first;
       if (cfgPtr->input.empty() || cfgPtr->output.empty())
       {
         gzerr << "[FogLidarEffect] stream missing <input> or <output>, "
@@ -122,6 +136,10 @@ void FogLidarEffect::Configure(
         elem = elem->GetNextElement("stream");
         continue;
       }
+      this->hasDemandDrivenStreams =
+          this->hasDemandDrivenStreams || cfgPtr->demandDriven;
+      this->hasRosDemandStreams = this->hasRosDemandStreams ||
+          (cfgPtr->demandDriven && !cfgPtr->demandRosTopic.empty());
       // The callback captures the StreamConfig by POINTER (the object
       // is owned by this->streams and never moves), so the callback,
       // the worker thread and the pose loop below all share one
@@ -132,7 +150,8 @@ void FogLidarEffect::Configure(
         std::function<void(const gz::msgs::LaserScan &)> cb =
             [this, cfgPtr](const gz::msgs::LaserScan &_msg)
             { this->OnScan(_msg, *cfgPtr); };
-        this->node.Subscribe(cfgPtr->input, cb);
+        if (!cfgPtr->demandDriven)
+          this->node.Subscribe(cfgPtr->input, cb);
         cfgPtr->worker = std::thread(&FogLidarEffect::ScanWorker,
                                      this, std::ref(*cfgPtr));
       }
@@ -142,7 +161,8 @@ void FogLidarEffect::Configure(
         std::function<void(const gz::msgs::Image &)> cb =
             [this, cfgPtr](const gz::msgs::Image &_msg)
             { this->OnImage(_msg, *cfgPtr); };
-        this->node.Subscribe(cfgPtr->input, cb);
+        if (!cfgPtr->demandDriven)
+          this->node.Subscribe(cfgPtr->input, cb);
         cfgPtr->worker = std::thread(&FogLidarEffect::ImageWorker,
                                      this, std::ref(*cfgPtr));
       }
@@ -152,7 +172,8 @@ void FogLidarEffect::Configure(
         std::function<void(const gz::msgs::PointCloudPacked &)> cb =
             [this, cfgPtr](const gz::msgs::PointCloudPacked &_msg)
             { this->OnCloud(_msg, *cfgPtr); };
-        this->node.Subscribe(cfgPtr->input, cb);
+        if (!cfgPtr->demandDriven)
+          this->node.Subscribe(cfgPtr->input, cb);
         cfgPtr->worker = std::thread(&FogLidarEffect::CloudWorker,
                                      this, std::ref(*cfgPtr));
       }
@@ -162,6 +183,8 @@ void FogLidarEffect::Configure(
       elem = elem->GetNextElement("stream");
     }
   }
+
+  this->InitializeRosDemandNode(_entity);
 
   // Fog on/off state follows the emitter command topic.
   this->node.Subscribe(cmdTopic,
@@ -173,24 +196,82 @@ void FogLidarEffect::Configure(
   this->emitterCmdPub =
       this->node.Advertise<gz::msgs::ParticleEmitter>(cmdTopic);
 
-  // --- Plume steering ---
+  // --- Plume steering & bent-over wildfire physics ---
   this->ambientWind = _sdf->Get<gz::math::Vector3d>(
       "ambient_wind", this->ambientWind).first;
   // The commanded wind defaults to the ambient breeze (so the smoke
   // always drifts sideways); wind topic commands replace it.
   this->userWindWorld = this->ambientWind;
+  this->effectiveWindWorld = this->ambientWind;
+  this->windSlewTau = std::max(0.05, _sdf->Get<double>(
+      "wind_slew_tau", this->windSlewTau).first);
   this->windBuoyancy = _sdf->Get<gz::math::Vector3d>(
       "wind_buoyancy", this->windBuoyancy).first;
-  this->plumeSpread = _sdf->Get<double>(
-      "plume_spread", this->plumeSpread).first;
-  this->meanderYaw = _sdf->Get<double>(
-      "meander_yaw", this->meanderYaw).first;
-  this->meanderPitch = _sdf->Get<double>(
-      "meander_pitch", this->meanderPitch).first;
+  if (_sdf->HasElement("buoyancy_speed"))
+  {
+    this->buoyancySpeed = std::max(0.05, _sdf->Get<double>(
+        "buoyancy_speed", this->buoyancySpeed).first);
+  }
+  else if (_sdf->HasElement("wind_buoyancy"))
+  {
+    this->buoyancySpeed = std::max(0.1, this->windBuoyancy.Z());
+  }
+  this->buoyancyResidual = std::max(0.0, _sdf->Get<double>(
+      "buoyancy_residual", this->buoyancyResidual).first);
+  this->buoyancyTau = std::max(0.1, _sdf->Get<double>(
+      "buoyancy_tau", this->buoyancyTau).first);
+  this->windCouplingTau = std::max(0.05, _sdf->Get<double>(
+      "wind_coupling_tau", this->windCouplingTau).first);
+  this->initialWindFrac = std::min(1.0, std::max(0.0, _sdf->Get<double>(
+      "initial_wind_frac", this->initialWindFrac).first));
+  this->plumeLifetime = std::max(0.5, _sdf->Get<double>(
+      "plume_lifetime", this->plumeLifetime).first);
+  this->plumeSpread = std::max(0.01, _sdf->Get<double>(
+      "plume_spread", this->plumeSpread).first);
+  this->verticalSpreadRatio = std::max(0.2, std::min(2.0, _sdf->Get<double>(
+      "vertical_spread_ratio", this->verticalSpreadRatio).first));
+  this->turbulentDiffusion = std::max(0.0, _sdf->Get<double>(
+      "turbulent_diffusion", this->turbulentDiffusion).first);
+  this->meanderAmplitude = std::max(0.0, _sdf->Get<double>(
+      "meander_amplitude", this->meanderAmplitude).first);
   this->meanderPeriod = std::max(0.05, _sdf->Get<double>(
       "meander_period", this->meanderPeriod).first);
-  this->axialDilution = _sdf->Get<double>(
-      "axial_dilution", this->axialDilution).first;
+  this->axialDiffusion = std::max(0.0, _sdf->Get<double>(
+      "axial_diffusion", this->axialDiffusion).first);
+  this->axialDilution = std::max(0.0, _sdf->Get<double>(
+      "axial_dilution", this->axialDilution).first);
+
+  // Native Ogre particles travel in straight lines.  Approximate the shared
+  // curved trajectory with short, overlapping emitter segments.  The first
+  // stage is the authored fog_link/emitter and remains the public control
+  // interface; all other stages are driven by this plugin.
+  const std::array<double, 7> ageFractions{{0.0, 0.10, 0.24, 0.42,
+      0.62, 0.82, 1.0}};
+  for (std::size_t i = 0; i < ageFractions.size() - 1; ++i)
+  {
+    auto stage = std::make_unique<EmitterStage>();
+    if (i == 0)
+    {
+      stage->linkName = this->fogLinkName;
+      stage->emitterName = this->fogEmitterName;
+      stage->cmdTopic = cmdTopic;
+      stage->cmdPub = this->emitterCmdPub;
+    }
+    else
+    {
+      const std::string suffix = std::to_string(i + 1);
+      stage->linkName = "fog_stage_" + suffix;
+      stage->emitterName = "emitter_" + suffix;
+      stage->cmdTopic = "/model/" + model + "/link/" + stage->linkName +
+          "/particle_emitter/" + stage->emitterName + "/cmd";
+      stage->cmdPub = this->node.Advertise<gz::msgs::ParticleEmitter>(
+          stage->cmdTopic);
+    }
+    stage->ageBegin = ageFractions[i];
+    stage->ageEnd = ageFractions[i + 1];
+    this->stages.push_back(std::move(stage));
+  }
+
   const std::string windTopic = _sdf->Get<std::string>("wind_topic",
       "/model/" + model + "/wind").first;
   this->node.Subscribe(windTopic, &FogLidarEffect::OnWindCmd, this);
@@ -214,21 +295,24 @@ void FogLidarEffect::Configure(
   // gz-sim 8.16 can pass a model-relative color_range_image through to
   // Ogre2 unchanged, which makes the renderer look for it relative to its
   // working directory instead of this model. Resolve it while the emitter
-  // component is still mutable, before the initial render scene is created.
-  const auto fireLink = _ecm.EntityByComponents(
-      gz::sim::components::Name(fireLinkName),
-      gz::sim::components::ParentEntity(this->modelEntity));
-  const auto fireEmitter = fireLink == gz::sim::kNullEntity
-      ? gz::sim::kNullEntity
-      : _ecm.EntityByComponents(
-          gz::sim::components::Name(this->fireEmitterName),
-          gz::sim::components::ParentEntity(fireLink));
-  auto fireEmitterComp = fireEmitter == gz::sim::kNullEntity
-      ? nullptr
-      : _ecm.Component<gz::sim::components::ParticleEmitter>(fireEmitter);
-  if (fireEmitterComp)
+  // components are still mutable, before the initial render scene is created.
+  auto resolveEmitterColorTexture =
+      [&](const std::string &_linkName, const std::string &_emName)
   {
-    auto &emitterMsg = fireEmitterComp->Data();
+    const auto linkEnt = _ecm.EntityByComponents(
+        gz::sim::components::Name(_linkName),
+        gz::sim::components::ParentEntity(this->modelEntity));
+    const auto emEnt = linkEnt == gz::sim::kNullEntity
+        ? gz::sim::kNullEntity
+        : _ecm.EntityByComponents(
+            gz::sim::components::Name(_emName),
+            gz::sim::components::ParentEntity(linkEnt));
+    auto emComp = emEnt == gz::sim::kNullEntity
+        ? nullptr
+        : _ecm.Component<gz::sim::components::ParticleEmitter>(emEnt);
+    if (!emComp)
+      return;
+    auto &emitterMsg = emComp->Data();
     const std::string image = emitterMsg.color_range_image().data();
     if (!image.empty() && gz::common::isRelativePath(image))
     {
@@ -241,19 +325,22 @@ void FogLidarEffect::Configure(
       if (gz::common::isFile(fullPath))
       {
         emitterMsg.mutable_color_range_image()->set_data(fullPath);
-        _ecm.SetChanged(fireEmitter,
+        _ecm.SetChanged(emEnt,
             gz::sim::components::ParticleEmitter::typeId,
             gz::sim::ComponentState::OneTimeChange);
-        gzmsg << "[FogLidarEffect] resolved fire color texture [" << image
-              << "] to [" << fullPath << "]\n";
+        gzmsg << "[FogLidarEffect] resolved color texture for [" << _emName
+              << "] (" << image << ") to [" << fullPath << "]\n";
       }
       else
       {
-        gzerr << "[FogLidarEffect] fire color texture [" << fullPath
-              << "] does not exist or is not a file\n";
+        gzerr << "[FogLidarEffect] color texture [" << fullPath
+              << "] for [" << _emName << "] does not exist or is not a file\n";
       }
     }
-  }
+  };
+  resolveEmitterColorTexture(fireLinkName, this->fireEmitterName);
+  for (const auto &stage : this->stages)
+    resolveEmitterColorTexture(stage->linkName, stage->emitterName);
 
   // The light cmd topic needs the world name, resolved in PostUpdate.
 
@@ -283,29 +370,376 @@ void FogLidarEffect::UpdateDerivedParams()
       gz::math::Vector3d(s.Z() * 0.5, s.X() * 0.5, s.Y() * 0.5)
       * this->volumeScale;
 
-  // Peak density from the emitter parameters: particle number density
-  // (rate x lifetime / volume) times the particle cross-section (p^2).
-  // Calibrated so the model defaults (rate 150, lifetime 3 s, particle
-  // size 2.5 m, size 10x6x20) give sigmaMax = 6 1/m at the core, which
-  // matches the real Hesai QT128 smoke-cannon bag. This makes the
-  // fog_intensity / fog_size presets retune the lidar effect
-  // automatically: more particles or smaller puffs -> denser fog.
-  const double volume = std::max(1e-6, s.X() * s.Y() * s.Z());
-  const double p = std::max({this->emitterParticleSize.X(),
-                             this->emitterParticleSize.Y(),
-                             this->emitterParticleSize.Z()});
-  constexpr double kDensityCalibration = 2.56;
-  this->derivedSigmaMax = kDensityCalibration * this->emitterRate *
-      this->emitterLifetime * p * p / volume * this->sigmaScale;
+  // Peak extinction is computed in PostUpdate from these source radii,
+  // particle cross-section, emission rate and local plume speed. No fixed
+  // real-bag percentage is assumed after changing the plume geometry;
+  // fog_intensity / fog_size still retune that equation through the primary
+  // emitter command.
+}
+
+//////////////////////////////////////////////////
+double FogLidarEffect::EffectivePlumeLifetime() const
+{
+  const double base = std::max(0.1, this->authoredEmitterLifetime);
+  const double ratio = std::min(3.0, std::max(0.2, this->emitterLifetime / base));
+  return std::max(0.5, this->plumeLifetime * ratio);
+}
+
+//////////////////////////////////////////////////
+gz::math::Vector3d FogLidarEffect::EvalGustWind(double _simT) const
+{
+  const double speedMod = 1.0 +
+      0.16 * std::sin(0.47 * _simT + 1.1) +
+      0.10 * std::sin(1.31 * _simT + 0.3);
+  // Horizontal yaw-only wind wander around world +Z so gusts veer without
+  // pushing smoke downward into the terrain.
+  double gustYaw = 0.14 * std::sin(0.31 * _simT + 0.7) +
+      0.08 * std::sin(0.83 * _simT + 2.1);
+  gustYaw = std::max(-0.22, std::min(0.22, gustYaw));
+  const double c = std::cos(gustYaw);
+  const double s = std::sin(gustYaw);
+  const auto &w = this->effectiveWindWorld;
+  return gz::math::Vector3d(
+      (c * w.X() - s * w.Y()) * speedMod,
+      (s * w.X() + c * w.Y()) * speedMod,
+      w.Z() * speedMod);
+}
+
+//////////////////////////////////////////////////
+gz::math::Vector3d FogLidarEffect::EvalCrossAxis(
+    const gz::math::Vector3d &_wind) const
+{
+  const double hLen = std::hypot(_wind.X(), _wind.Y());
+  // Blend the wind-aligned frame into a fixed calm frame over a finite
+  // interval instead of switching axes at an epsilon. The smoothstep has
+  // zero slope at both ends and is exactly wind-aligned above 0.5 m/s.
+  const double blend = std::min(1.0, hLen / 0.5);
+  const double smooth = blend * blend * (3.0 - 2.0 * blend);
+  auto cross = gz::math::Vector3d::UnitY * (1.0 - smooth);
+  if (hLen > 1e-9)
+  {
+    cross += gz::math::Vector3d(-_wind.Y() / hLen, _wind.X() / hLen, 0.0) *
+        smooth;
+  }
+  if (cross.Length() < 1e-9)
+    return gz::math::Vector3d::UnitY;
+  return cross.Normalized();
+}
+
+//////////////////////////////////////////////////
+gz::math::Vector3d FogLidarEffect::EvalPlumeVel(
+    double _age, const gz::math::Vector3d &_wind, double _buoyMod) const
+{
+  const double age = std::max(0.0, _age);
+  const double windFrac = 1.0 -
+      (1.0 - this->initialWindFrac) * std::exp(-age / this->windCouplingTau);
+  const double vzBuoy = (this->buoyancyResidual +
+      (this->buoyancySpeed - this->buoyancyResidual) *
+      std::exp(-age / this->buoyancyTau)) * _buoyMod;
+  // Keep the vertical wind non-negative in both the velocity and its
+  // integral.  A negative wind Z must not make the two samplers disagree.
+  const double verticalWind = std::max(0.0, _wind.Z());
+  gz::math::Vector3d v = _wind * windFrac;
+  v.Z() = verticalWind * windFrac + vzBuoy;
+  return v;
+}
+
+//////////////////////////////////////////////////
+gz::math::Vector3d FogLidarEffect::EvalPlumePos(
+    double _age, const gz::math::Vector3d &_wind, double _buoyMod) const
+{
+  const double age = std::max(0.0, _age);
+  // Exact analytical integral of windFrac(t) = 1 - (1 - f0) * exp(-t / tau_w)
+  const double intWind = age -
+      (1.0 - this->initialWindFrac) * this->windCouplingTau *
+      (1.0 - std::exp(-age / this->windCouplingTau));
+  // Exact analytical integral of vzBuoy(t).  This is the integral of the
+  // same clamped vertical wind used by EvalPlumeVel, not a second clamp.
+  const double intBuoy = (this->buoyancyResidual * age +
+      (this->buoyancySpeed - this->buoyancyResidual) * this->buoyancyTau *
+      (1.0 - std::exp(-age / this->buoyancyTau))) * _buoyMod;
+  const double verticalWind = std::max(0.0, _wind.Z());
+  gz::math::Vector3d p = _wind * intWind;
+  p.Z() = verticalWind * intWind + intBuoy;
+  return p;
+}
+
+//////////////////////////////////////////////////
+double FogLidarEffect::EvalBuoyancyMod(double _simT) const
+{
+  return std::max(0.35, 1.0 +
+      0.22 * std::sin(0.73 * _simT + 0.4) +
+      0.12 * std::sin(1.91 * _simT + 2.0));
+}
+
+//////////////////////////////////////////////////
+double FogLidarEffect::EvalLateralWave(double _age, double _simT) const
+{
+  const double T = this->EffectivePlumeLifetime();
+  const double frac = std::max(0.0, _age) / std::max(1e-3, T);
+  const double env = this->meanderAmplitude * std::pow(frac, 1.2) *
+      std::max(1.0, T * 0.35);
+  return env * (0.6 * std::sin(0.55 * _simT - 0.9 * _age) +
+                0.4 * std::sin(1.25 * _simT - 1.7 * _age + 1.3));
+}
+
+//////////////////////////////////////////////////
+double FogLidarEffect::EvalVerticalWave(double _age, double _simT) const
+{
+  const double T = this->EffectivePlumeLifetime();
+  const double frac = std::max(0.0, _age) / std::max(1e-3, T);
+  const double env = this->meanderAmplitude * std::pow(frac, 1.2) *
+      std::max(1.0, T * 0.35);
+  return env * (0.55 * std::sin(0.83 * _simT - 1.15 * _age + 0.7) +
+                0.25 * std::sin(1.70 * _simT - 0.60 * _age));
+}
+
+//////////////////////////////////////////////////
+double FogLidarEffect::EvalAxialWave(double _age, double _simT) const
+{
+  const double T = this->EffectivePlumeLifetime();
+  const double frac = std::max(0.0, _age) / std::max(1e-3, T);
+  const double env = this->meanderAmplitude * std::pow(frac, 1.2) *
+      std::max(1.0, T * 0.35);
+  return 0.35 * env * std::sin(0.67 * _simT + 0.8 * _age + 2.1);
+}
+
+//////////////////////////////////////////////////
+gz::math::Vector3d FogLidarEffect::EvalPlumeOffset(
+    double _age, double _simT) const
+{
+  const double age = std::max(0.0, _age);
+  const auto wind = this->EvalGustWind(_simT);
+  auto p = this->EvalPlumePos(age, wind, this->EvalBuoyancyMod(_simT));
+  const double hLen = std::hypot(wind.X(), wind.Y());
+  const auto crossAxis = this->EvalCrossAxis(wind);
+  // Fade every signed centerline wave near calm, not only the vertical one:
+  // otherwise lateral/axial waves can reverse the chord at low nonzero wind.
+  // Radial 3-D diffusion and density turbulence remain active in the column.
+  const double meanderGain = (hLen * hLen) / (hLen * hLen + 1.0);
+  p += crossAxis * (this->EvalLateralWave(age, _simT) * meanderGain);
+  p.Z() += this->EvalVerticalWave(age, _simT) * meanderGain;
+  // crossAxis is UnitZ x axial for every nonzero wind, and UnitY x UnitZ
+  // is UnitX in the calm fallback. Deriving one from the other keeps the
+  // frame orthonormal and continuous through the calm transition.
+  const auto axial = crossAxis.Cross(gz::math::Vector3d::UnitZ).Normalized();
+  p += axial * (this->EvalAxialWave(age, _simT) * meanderGain);
+  return p;
+}
+
+//////////////////////////////////////////////////
+gz::math::Vector3d FogLidarEffect::EvalPlumeVelocity(
+    double _age, double _simT) const
+{
+  // Differentiate the actual shared offset, including the 3-D waves.  A
+  // central difference is used away from the source and a forward difference
+  // at age zero, so stage chords and lidar tangents cannot use different
+  // trajectories.
+  const double age = std::max(0.0, _age);
+  const double eps = 0.04;
+  const double a0 = std::max(0.0, age - eps);
+  const double a1 = age + eps;
+  return (this->EvalPlumeOffset(a1, _simT) -
+      this->EvalPlumeOffset(a0, _simT)) / (a1 - a0);
+}
+
+//////////////////////////////////////////////////
+double FogLidarEffect::EvalPlumeArcLength(double _age, double _simT) const
+{
+  const double age = std::max(0.0, _age);
+  if (age <= 1e-6)
+    return 0.0;
+  constexpr int kSteps = 8;
+  auto previous = this->EvalPlumeOffset(0.0, _simT);
+  double length = 0.0;
+  for (int i = 1; i <= kSteps; ++i)
+  {
+    const auto current = this->EvalPlumeOffset(age * i / kSteps, _simT);
+    length += (current - previous).Length();
+    previous = current;
+  }
+  return length;
+}
+
+//////////////////////////////////////////////////
+gz::math::Vector3d FogLidarEffect::EvalPlumeRadii(
+    double _age, double _arcLen) const
+{
+  const double age = std::max(0.0, _age);
+  const double arcLen = std::max(0.0, _arcLen);
+  const double r0Y = std::max(0.30, this->derivedHalfSize.Y());
+  const double r0Z = std::max(0.30, this->derivedHalfSize.Z());
+  const double expand = this->plumeSpread * std::pow(arcLen, 0.85) +
+      this->turbulentDiffusion * std::pow(age, 0.75);
+  // Axial diffusion is deliberately softer than radial diffusion.  It
+  // overlaps neighboring puffs and prevents a beaded centerline while the
+  // cross-wind and vertical radii produce the visible turbulent billows.
+  const double rx = std::max(0.80, 0.10 * arcLen +
+      this->axialDiffusion * std::pow(age, 0.75));
+  return gz::math::Vector3d(rx, r0Y + expand,
+      r0Z + this->verticalSpreadRatio * expand);
 }
 
 //////////////////////////////////////////////////
 void FogLidarEffect::OnWindCmd(const gz::msgs::Vector3d &_msg)
 {
+  if (!std::isfinite(_msg.x()) || !std::isfinite(_msg.y()) ||
+      !std::isfinite(_msg.z()))
+  {
+    gzerr << "[FogLidarEffect] ignoring non-finite wind command\n";
+    return;
+  }
   std::lock_guard<std::mutex> lock(this->mutex);
   this->userWindWorld.Set(_msg.x(), _msg.y(), _msg.z());
   this->windDirty = true;
   this->windCmdDirty = true;
+  this->volumeDirty = true;
+}
+
+//////////////////////////////////////////////////
+void FogLidarEffect::InitializeRosDemandNode(gz::sim::Entity _entity)
+{
+  if (!this->hasRosDemandStreams)
+    return;
+
+  // The Livox plugin uses the same process-wide context later during robot
+  // spawning. Initialize it here only if needed, and never shut it down from
+  // this plugin because other systems may still be using it.
+  if (!rclcpp::ok())
+  {
+    int argc = 0;
+    char **argv = nullptr;
+    rclcpp::init(argc, argv);
+  }
+  this->rosDemandNode = std::make_shared<rclcpp::Node>(
+      "fog_lidar_effect_demand_" + std::to_string(_entity));
+}
+
+//////////////////////////////////////////////////
+void FogLidarEffect::UpdateStreamSubscriptions()
+{
+  if (!this->hasDemandDrivenStreams)
+    return;
+
+  const auto now = std::chrono::steady_clock::now();
+  if (now < this->nextSubscriptionCheck)
+    return;
+  this->nextSubscriptionCheck = now + std::chrono::milliseconds(200);
+
+  if (this->rosDemandNode && rclcpp::ok())
+  {
+    try
+    {
+      rclcpp::spin_some(this->rosDemandNode);
+    }
+    catch (const std::exception &_e)
+    {
+      // SIGINT/SIGTERM can invalidate the shared context between the check
+      // and the call. Shutdown must not escape an exception through PreUpdate.
+      if (rclcpp::ok())
+        gzerr << "[FogLidarEffect] ROS demand spin failed: "
+              << _e.what() << "\n";
+    }
+  }
+
+  for (auto &cfg : this->streams)
+  {
+    StreamConfig *cfgPtr = cfg.get();
+    if (!cfgPtr->demandDriven)
+      continue;
+
+    bool needed = false;
+    if (!cfgPtr->demandRosTopic.empty())
+    {
+      // The output bridge stays permanently connected in this mode. ROS graph
+      // demand therefore controls only the expensive raw input, avoiding
+      // Gazebo's one-shot UDP registration for a newly lazy output route.
+      try
+      {
+        needed = this->rosDemandNode && rclcpp::ok() &&
+            this->rosDemandNode->count_subscribers(
+                cfgPtr->demandRosTopic) > 0u;
+      }
+      catch (const std::exception &_e)
+      {
+        if (rclcpp::ok())
+        {
+          // Retain the previous state on a live-graph error and retry at the
+          // next scheduled check instead of flapping the raw sensor input.
+          gzerr << "[FogLidarEffect] ROS subscriber query failed for ["
+                << cfgPtr->demandRosTopic << "]: " << _e.what()
+                << "; retaining previous input state\n";
+          continue;
+        }
+        // The context was shut down concurrently with the query. Disconnect
+        // the raw input normally; do not terminate the simulation process.
+        needed = false;
+      }
+    }
+    else
+    {
+      // Generic GZ-only opt-in for configurations without a ROS demand topic.
+      needed = cfgPtr->pub.HasConnections();
+    }
+    {
+      std::lock_guard<std::mutex> lock(cfgPtr->mtx);
+      if (needed == cfgPtr->inputActive)
+        continue;
+      cfgPtr->inputActive = needed;
+      cfgPtr->hasPending = false;
+      cfgPtr->pendingScan.reset();
+      cfgPtr->pendingCloud.reset();
+      cfgPtr->pendingImage.reset();
+    }
+
+    // Unsubscribe outside cfg.mtx: transport may wait for an in-flight
+    // callback which itself needs that mutex. Move assignment is only used
+    // with an invalid handle, so it cannot orphan an older subscription.
+    cfgPtr->subscriber.Unsubscribe();
+    if (!needed)
+    {
+      gzmsg << "[FogLidarEffect] demand input disconnected ["
+            << cfgPtr->input << "]\n";
+      continue;
+    }
+
+    if (cfgPtr->type == StreamConfig::Type::kScan)
+    {
+      std::function<void(const gz::msgs::LaserScan &)> cb =
+          [this, cfgPtr](const gz::msgs::LaserScan &_msg)
+          { this->OnScan(_msg, *cfgPtr); };
+      cfgPtr->subscriber = this->node.CreateSubscriber(cfgPtr->input, cb);
+    }
+    else if (cfgPtr->type == StreamConfig::Type::kImage)
+    {
+      std::function<void(const gz::msgs::Image &)> cb =
+          [this, cfgPtr](const gz::msgs::Image &_msg)
+          { this->OnImage(_msg, *cfgPtr); };
+      cfgPtr->subscriber = this->node.CreateSubscriber(cfgPtr->input, cb);
+    }
+    else
+    {
+      std::function<void(const gz::msgs::PointCloudPacked &)> cb =
+          [this, cfgPtr](const gz::msgs::PointCloudPacked &_msg)
+          { this->OnCloud(_msg, *cfgPtr); };
+      cfgPtr->subscriber = this->node.CreateSubscriber(cfgPtr->input, cb);
+    }
+
+    if (!cfgPtr->subscriber.Valid())
+    {
+      std::lock_guard<std::mutex> lock(cfgPtr->mtx);
+      cfgPtr->inputActive = false;
+      cfgPtr->hasPending = false;
+      cfgPtr->pendingScan.reset();
+      cfgPtr->pendingCloud.reset();
+      cfgPtr->pendingImage.reset();
+      gzerr << "[FogLidarEffect] failed to create demand input ["
+            << cfgPtr->input << "]\n";
+      continue;
+    }
+    gzmsg << "[FogLidarEffect] demand input connected ["
+          << cfgPtr->input << "]\n";
+  }
 }
 
 //////////////////////////////////////////////////
@@ -313,118 +747,332 @@ void FogLidarEffect::PreUpdate(
     const gz::sim::UpdateInfo &_info,
     gz::sim::EntityComponentManager &_ecm)
 {
+  this->UpdateStreamSubscriptions();
   std::lock_guard<std::mutex> lock(this->mutex);
 
-  // One-time initial state read from the ECM components (robust; the
-  // SDF element tree navigation proved fragile). Must run BEFORE any
-  // steering write so the authored link pose is captured unchanged.
+  // Read every authored emitter before writing any pose.  In particular,
+  // the primary pose is the fixed fire-source anchor, not a previously
+  // steered pose from an earlier simulation iteration.
   if (!this->initialStateRead)
   {
-    this->fogLinkEntity = _ecm.EntityByComponents(
-        gz::sim::components::Name(this->fogLinkName),
-        gz::sim::components::ParentEntity(this->modelEntity));
-    if (this->fogLinkEntity == gz::sim::kNullEntity)
+    bool allResolved = true;
+    for (std::size_t i = 0; i < this->stages.size(); ++i)
+    {
+      auto &stage = this->stages[i];
+      stage->linkEntity = _ecm.EntityByComponents(
+          gz::sim::components::Name(stage->linkName),
+          gz::sim::components::ParentEntity(this->modelEntity));
+      if (stage->linkEntity == gz::sim::kNullEntity)
+      {
+        allResolved = false;
+        break;
+      }
+      const auto linkPoseComp =
+          _ecm.Component<gz::sim::components::Pose>(stage->linkEntity);
+      if (linkPoseComp)
+        stage->authoredPose = linkPoseComp->Data();
+      stage->emitterEntity = _ecm.EntityByComponents(
+          gz::sim::components::Name(stage->emitterName),
+          gz::sim::components::ParentEntity(stage->linkEntity));
+      const auto emitterComp = stage->emitterEntity == gz::sim::kNullEntity
+          ? nullptr
+          : _ecm.Component<gz::sim::components::ParticleEmitter>(
+              stage->emitterEntity);
+      if (!emitterComp)
+      {
+        allResolved = false;
+        break;
+      }
+      const auto &pe = emitterComp->Data();
+      stage->authoredRate = pe.rate().data();
+      stage->authoredSize = gz::math::Vector3d(
+          pe.size().x(), pe.size().y(), pe.size().z());
+      stage->authoredParticleSize = gz::math::Vector3d(
+          pe.particle_size().x(), pe.particle_size().y(),
+          pe.particle_size().z());
+      stage->authoredLifetime = std::max(0.1,
+          static_cast<double>(pe.lifetime().data()));
+      stage->authoredScaleRate = pe.scale_rate().data();
+      stage->emitting = pe.emitting().data();
+      if (i == 0)
+      {
+        this->fogLinkEntity = stage->linkEntity;
+        this->fogLinkAuthoredPose = stage->authoredPose;
+        if (!this->emittingCmdReceived)
+          this->emitting = stage->emitting;
+        // A command can arrive while the render scene is still being
+        // created.  Do not overwrite such a live preset with stale SDF data.
+        if (!this->emitterParamsCmdReceived)
+        {
+          this->emitterRate = stage->authoredRate;
+          this->emitterSize = stage->authoredSize;
+          this->emitterParticleSize = stage->authoredParticleSize;
+          this->emitterLifetime = stage->authoredLifetime;
+          this->emitterMinVelocity = pe.min_velocity().data();
+          this->emitterMaxVelocity = pe.max_velocity().data();
+          this->emitterScaleRate = stage->authoredScaleRate;
+        }
+      }
+    }
+    if (!allResolved)
       return;  // retry next iteration
-    const auto linkPoseComp =
-        _ecm.Component<gz::sim::components::Pose>(this->fogLinkEntity);
-    if (linkPoseComp)
-      this->fogLinkAuthoredPose = linkPoseComp->Data();
-    const auto emitterEntity = _ecm.EntityByComponents(
-        gz::sim::components::Name(this->fogEmitterName),
-        gz::sim::components::ParentEntity(this->fogLinkEntity));
-    const auto emitterComp = emitterEntity == gz::sim::kNullEntity
-        ? nullptr
-        : _ecm.Component<gz::sim::components::ParticleEmitter>(emitterEntity);
-    if (!emitterComp)
-      return;  // retry next iteration
-    const auto &pe = emitterComp->Data();
-    this->emitting = pe.emitting().data();
-    this->emitterRate = pe.rate().data();
-    this->emitterSize = gz::math::Vector3d(
-        pe.size().x(), pe.size().y(), pe.size().z());
-    this->emitterParticleSize = gz::math::Vector3d(
-        pe.particle_size().x(), pe.particle_size().y(), pe.particle_size().z());
-    this->emitterLifetime = pe.lifetime().data();
-    this->emitterMinVelocity = pe.min_velocity().data();
-    this->emitterMaxVelocity = pe.max_velocity().data();
-    this->emitterScaleRate = pe.scale_rate().data();
+
+    const auto &primary = this->stages.front();
+    this->authoredEmitterLifetime = primary->authoredLifetime;
+    for (std::size_t i = 1; i < this->stages.size(); ++i)
+    {
+      auto &stage = this->stages[i];
+      stage->rateScale = primary->authoredRate > 1e-6
+          ? stage->authoredRate / primary->authoredRate : 1.0;
+      stage->particleSizeScale =
+          primary->authoredParticleSize.X() > 1e-6
+          ? stage->authoredParticleSize.X() /
+              primary->authoredParticleSize.X() : 1.0;
+      stage->scaleRateScale = std::abs(primary->authoredScaleRate) > 1e-6
+          ? stage->authoredScaleRate / primary->authoredScaleRate : 1.0;
+      stage->lifetimeScale = stage->authoredLifetime /
+          std::max(0.1, primary->authoredLifetime);
+      stage->paramsDirty = true;
+    }
     this->initialStateRead = true;
+    this->volumeDirty = true;
     this->UpdateDerivedParams();
     gzmsg << "[FogLidarEffect] initial state from ECM: emitting="
           << this->emitting << " rate=" << this->emitterRate
           << " size=" << this->emitterSize
           << " lifetime=" << this->emitterLifetime
-          << " link authored pose=" << this->fogLinkAuthoredPose << "\n";
+          << " visual stages=" << this->stages.size()
+          << " source pose=" << this->fogLinkAuthoredPose << "\n";
+  }
+
+  // Smoothly slew effectiveWindWorld toward userWindWorld so wind changes
+  // bend the plume organically instead of snapping in a single frame.
+  const double stepDt =
+      std::min(0.25, std::max(0.0,
+          std::chrono::duration<double>(_info.dt).count()));
+  if (!_info.paused && stepDt > 0.0)
+  {
+    const double alpha = 1.0 - std::exp(-stepDt / this->windSlewTau);
+    this->effectiveWindWorld +=
+        (this->userWindWorld - this->effectiveWindWorld) * alpha;
   }
 
   const double simT =
       std::chrono::duration<double>(_info.simTime).count();
-  // Steer on command and periodically (the meander needs continuous
-  // updates to wave the plume around).
+  const double T = this->EffectivePlumeLifetime();
   const bool periodic = simT - this->lastSteerTime >= this->meanderPeriod;
-  if (!this->windDirty && !periodic)
-    return;
-  this->windDirty = false;
-  this->lastSteerTime = simT;
-
-  auto poseComp =
-      _ecm.Component<gz::sim::components::Pose>(this->fogLinkEntity);
-  if (!poseComp)
-    return;
-
-  // Plume velocity in the world frame: commanded wind plus buoyancy, so
-  // smoke rises from the fire when calm and bends with the wind.
-  gz::math::Vector3d plume = this->userWindWorld + this->windBuoyancy;
-  double speed = plume.Length();
-  if (speed < 1e-9)
-  {
-    plume = this->windBuoyancy;
-    speed = plume.Length();
-  }
-  if (speed < 1e-9)
-    return;
-  gz::math::Vector3d u = plume / speed;
-
-  // Turbulent meander: slow sum-of-sines wobble of the emission
-  // direction. The rotation frame is built RELATIVE to the plume
-  // direction (not world Z): when calm the plume is vertical and world-Z
-  // rotations would be no-ops (that made the plume a perfect vertical
-  // pillar). With a u-relative frame the emission tilts sideways in any
-  // direction, so the plume fans out and spreads laterally.
-  const double yaw = this->meanderYaw *
-      (std::sin(0.7 * simT) + 0.5 * std::sin(1.3 * simT + 1.7) +
-       0.3 * std::sin(2.9 * simT + 0.4)) / 1.8;
-  const double pitch = this->meanderPitch *
-      (std::sin(0.9 * simT + 2.1) + 0.5 * std::sin(1.7 * simT + 0.8)) / 1.5;
-  if (std::abs(yaw) > 1e-9 || std::abs(pitch) > 1e-9)
-  {
-    const gz::math::Vector3d ref = std::abs(u.Z()) < 0.9
-        ? gz::math::Vector3d(0.0, 0.0, 1.0)
-        : gz::math::Vector3d(1.0, 0.0, 0.0);
-    gz::math::Vector3d e1 = u.Cross(ref);
-    if (e1.Length() > 1e-9)
-    {
-      e1.Normalize();
-      const gz::math::Vector3d e2 = u.Cross(e1).Normalized();
-      const gz::math::Quaterniond qYaw(e2, yaw);
-      const gz::math::Quaterniond qPitch(e1, pitch);
-      u = (qYaw * qPitch).RotateVector(u).Normalized();
-    }
-  }
-
-  // Wind direction in the model frame (the link pose is relative to the
-  // model), then into the link's authored frame.
+  // Detect model motion on every iteration, including while paused.  A pure
+  // model yaw must counter-rotate the local stage poses immediately; waiting
+  // for the next periodic steer would leave the world-space plume attached
+  // to the old model frame in the meantime.
   const auto modelPose = gz::sim::worldPose(this->modelEntity, _ecm);
-  const gz::math::Vector3d uModel =
-      modelPose.Rot().Inverse().RotateVector(u);
-  const gz::math::Vector3d uLocal =
-      this->fogLinkAuthoredPose.Rot().Inverse().RotateVector(uModel);
-  poseComp->Data().Pos() = this->fogLinkAuthoredPose.Pos();
-  poseComp->Data().Rot() = this->fogLinkAuthoredPose.Rot() *
-      RotationFromXTo(uLocal);
-  _ecm.SetChanged(this->fogLinkEntity,
-      gz::sim::components::Pose::typeId,
-      gz::sim::ComponentState::OneTimeChange);
+  const bool modelPoseChanged = !this->hasLastSteerModelPose ||
+      (modelPose.Pos() - this->lastSteerModelPose.Pos()).Length() > 1e-6 ||
+      std::abs(modelPose.Rot().Dot(this->lastSteerModelPose.Rot())) <
+          1.0 - 1e-8;
+  const bool steer = this->windDirty || this->poseResyncNeeded || periodic ||
+      modelPoseChanged;
+  if (steer)
+  {
+    const bool forcePoseSync = this->poseResyncNeeded ||
+        this->lastSteerTime < 0.0;
+    this->poseResyncNeeded = false;
+    this->windDirty = false;
+    this->lastSteerTime = simT;
+
+    const auto modelRotInv = modelPose.Rot().Inverse();
+    const auto sourceWorld =
+        (modelPose * this->fogLinkAuthoredPose *
+         gz::math::Pose3d(this->boxOffset,
+             gz::math::Quaterniond::Identity)).Pos();
+
+    // Each stage starts at the same analytical offset used by the lidar
+    // volume and points along the chord to the next offset.  Existing Ogre
+    // particles keep their world-space velocity; moving a link only affects
+    // newly emitted particles, which is exactly the desired puff history.
+    for (auto &stagePtr : this->stages)
+    {
+      auto &stage = *stagePtr;
+      const double age0 = stage.ageBegin * T;
+      const double age1 = stage.ageEnd * T;
+      const auto offset0 = this->EvalPlumeOffset(age0, simT);
+      const auto offset1 = this->EvalPlumeOffset(age1, simT);
+      auto direction = offset1 - offset0;
+      if (direction.Length() < 1e-6)
+        direction = this->EvalPlumeVelocity(age0, simT);
+      if (direction.Length() < 1e-6)
+        continue;
+      direction.Normalize();
+      const auto worldPosition = sourceWorld + offset0;
+      bool update = forcePoseSync || modelPoseChanged || !stage.hasLastPose;
+      if (!update)
+      {
+        const double dot = std::max(-1.0, std::min(1.0,
+            direction.Dot(stage.lastDirection)));
+        update = std::acos(dot) > 0.005 ||
+            (worldPosition - stage.lastPosition).Length() > 0.015;
+      }
+      if (!update)
+        continue;
+      auto poseComp =
+          _ecm.Component<gz::sim::components::Pose>(stage.linkEntity);
+      if (!poseComp)
+        continue;
+      poseComp->Data().Pos() =
+          modelRotInv.RotateVector(worldPosition - modelPose.Pos());
+      poseComp->Data().Rot() = RotationFromXTo(
+          modelRotInv.RotateVector(direction));
+      _ecm.SetChanged(stage.linkEntity,
+          gz::sim::components::Pose::typeId,
+          gz::sim::ComponentState::OneTimeChange);
+      stage.lastDirection = direction;
+      stage.lastPosition = worldPosition;
+      stage.hasLastPose = true;
+    }
+    this->lastSteerModelPose = modelPose;
+    this->hasLastSteerModelPose = true;
+  }
+
+  // Command publication is separate from pose steering so a steady wind
+  // still receives the initial secondary-emitter configuration.
+  this->UpdateStageCommands(simT, T);
+}
+
+//////////////////////////////////////////////////
+void FogLidarEffect::MirrorPrimaryParams(unsigned int _fields)
+{
+  // The primary topic is the sole public preset interface. Secondary
+  // stages retain their authored ratios and receive only the fields that
+  // actually changed; particle_size is never included for a rate-only update.
+  for (std::size_t i = 1; i < this->stages.size(); ++i)
+    this->stages[i]->dirtyFields |= _fields;
+}
+
+//////////////////////////////////////////////////
+void FogLidarEffect::UpdateStageCommands(double _simT, double _plumeLifetime)
+{
+  if (!this->initialStateRead || this->stages.empty())
+    return;
+
+  const double T = std::max(0.5, _plumeLifetime);
+  const bool plumeEngaged = this->emitting || this->activeMaxAge > 0.0;
+  const bool routineDue = plumeEngaged &&
+      (this->lastStageCommandTime < 0.0 ||
+       _simT - this->lastStageCommandTime >= 0.20);
+  bool publishedRoutine = false;
+
+  for (std::size_t i = 0; i < this->stages.size(); ++i)
+  {
+    auto &stage = *this->stages[i];
+    const double age0 = stage.ageBegin * T;
+    const double age1 = stage.ageEnd * T;
+    const double duration = std::max(0.05, age1 - age0);
+    const auto offset0 = this->EvalPlumeOffset(age0, _simT);
+    const auto offset1 = this->EvalPlumeOffset(age1, _simT);
+    const double chord = (offset1 - offset0).Length();
+    const double speed = std::max(0.05, chord / duration);
+    const double minSpeed = speed * 0.85;
+    const double maxSpeed = speed * 1.15;
+
+    // Follow the same growing/detaching age window as the analytical
+    // volume. Once the tail reaches a stage's source age, stop injecting
+    // new puffs there; already emitted puffs finish their short native
+    // lifetimes while the analytical tail continues downwind.
+    const bool tailPassedSource = i == 0
+        ? this->activeMinAge > 1e-3
+        : this->activeMinAge >= age0;
+    const bool stageEmitting = plumeEngaged &&
+        this->activeMaxAge + 1e-3 >= age0 && !tailPassedSource;
+    const bool emittingChanged = stageEmitting != stage.lastEmitting;
+    const bool speedChanged = !stage.hasLastSpeed ||
+        std::abs(speed - stage.lastSpeed) > 0.035;
+
+    if (i == 0)
+    {
+      // Never echo rate/size/particle_size back to the public primary
+      // topic: doing so would feed OnEmitterCmd and could recreate Ogre's
+      // particle system.  The native primary emitter already received the
+      // user's command; only its straight-line segment velocity is ours.
+      stage.paramsDirty = false;
+      stage.dirtyFields = 0;
+      if (speedChanged || emittingChanged || this->windCmdDirty)
+      {
+        gz::msgs::ParticleEmitter cmd;
+        cmd.set_name(stage.emitterName);
+        cmd.mutable_min_velocity()->set_data(minSpeed);
+        cmd.mutable_max_velocity()->set_data(maxSpeed);
+        stage.cmdPub.Publish(cmd);
+        stage.lastSpeed = speed;
+        stage.hasLastSpeed = true;
+        stage.lastEmitting = stageEmitting;
+        publishedRoutine = true;
+      }
+      continue;
+    }
+
+    const unsigned int dirtyFields = stage.paramsDirty
+        ? kAllEmitterFields : stage.dirtyFields;
+    const bool paramsChanged = dirtyFields != 0;
+    if (!paramsChanged && !routineDue && !emittingChanged && !speedChanged)
+      continue;
+
+    // Arc length and radii are needed only for a command that will actually
+    // be published, not for every skipped periodic iteration.
+    const double midAge = 0.5 * (age0 + age1);
+    const double arc = this->EvalPlumeArcLength(midAge, _simT);
+    const auto radii = this->EvalPlumeRadii(midAge, arc);
+    const double axialSize = std::max(0.40,
+        std::min(2.0 * radii.X(), chord * 0.45));
+    const double sizeX = 2.0 * radii.Y();
+    const double sizeY = 2.0 * radii.Z();
+
+    gz::msgs::ParticleEmitter cmd;
+    cmd.set_name(stage.emitterName);
+    cmd.mutable_min_velocity()->set_data(minSpeed);
+    cmd.mutable_max_velocity()->set_data(maxSpeed);
+    // Size is safe to update routinely and also covers kEmitterSizeField.
+    cmd.mutable_size()->set_x(sizeX);
+    cmd.mutable_size()->set_y(sizeY);
+    cmd.mutable_size()->set_z(axialSize);
+    if (stage.paramsDirty || emittingChanged)
+      cmd.mutable_emitting()->set_data(stageEmitting);
+    if (dirtyFields & kEmitterRateField)
+    {
+      cmd.mutable_rate()->set_data(
+          std::max(0.0, this->emitterRate * stage.rateScale));
+    }
+    if (dirtyFields & kEmitterLifetimeField)
+    {
+      cmd.mutable_lifetime()->set_data(
+          std::max(0.1, this->emitterLifetime * stage.lifetimeScale));
+    }
+    if (dirtyFields & kEmitterScaleRateField)
+    {
+      cmd.mutable_scale_rate()->set_data(
+          std::max(0.0, this->emitterScaleRate * stage.scaleRateScale));
+    }
+    if (dirtyFields & kEmitterParticleSizeField)
+    {
+      // particle_size marks the Ogre emitter dirty and recreates its
+      // particle system. Send it for initial configuration or when the
+      // primary command explicitly changes that field, never for rate-only
+      // or periodic updates.
+      const auto particle = this->emitterParticleSize * stage.particleSizeScale;
+      cmd.mutable_particle_size()->set_x(particle.X());
+      cmd.mutable_particle_size()->set_y(particle.Y());
+      cmd.mutable_particle_size()->set_z(particle.Z());
+    }
+    stage.paramsDirty = false;
+    stage.dirtyFields = 0;
+    stage.cmdPub.Publish(cmd);
+    stage.lastSpeed = speed;
+    stage.hasLastSpeed = true;
+    stage.lastEmitting = stageEmitting;
+    publishedRoutine = true;
+  }
+  if (publishedRoutine)
+    this->lastStageCommandTime = _simT;
+  this->windCmdDirty = false;
 }
 
 //////////////////////////////////////////////////
@@ -434,90 +1082,324 @@ void FogLidarEffect::PostUpdate(
 {
   std::lock_guard<std::mutex> lock(this->mutex);
 
-  // Fog volume follows the model's world pose; extents and density come
-  // from the emitter parameters (updated live by OnEmitterCmd). The fog
-  // link's local pose is composed in: it carries the wind steering
-  // rotation applied in PreUpdate (authored/identity when calm).
-  const auto modelPose = gz::sim::worldPose(this->modelEntity, _ecm);
-  gz::math::Pose3d linkLocalPose = this->fogLinkAuthoredPose;
-  if (this->fogLinkEntity != gz::sim::kNullEntity)
-  {
-    const auto poseComp =
-        _ecm.Component<gz::sim::components::Pose>(this->fogLinkEntity);
-    if (poseComp)
-      linkLocalPose = poseComp->Data();
-  }
-  FogVolume volume;
-  volume.pose = modelPose * linkLocalPose * gz::math::Pose3d(
-      this->boxOffset, gz::math::Quaterniond::Identity);
-  volume.halfSize = this->derivedHalfSize;
-  volume.sigmaMax = this->derivedSigmaMax;
-  volume.coreFraction = this->coreFraction;
-  volume.backscatterIntensity = this->backscatterIntensity;
-  volume.minTransmission = this->minTransmission;
+  const double simT =
+      std::chrono::duration<double>(_info.simTime).count();
+  double dt = 0.0;
+  if (this->hasPostSimT && !_info.paused)
+    dt = std::min(0.25, std::max(0.0, simT - this->prevPostSimT));
+  this->prevPostSimT = simT;
+  this->hasPostSimT = true;
 
-  // --- Plume volume: cone from the fire, fanning downwind ---
-  // The link steering (PreUpdate) aligns the volume's local +X with the
-  // plume direction, and the link origin sits at the fire, so the cone
-  // starts at the source. The plume extends downwind by speed*lifetime
-  // and fans out laterally (plume_spread, sized to cover the meander
-  // fan), thinning along the axis (axial_dilution). Density follows a
-  // steady streamtube: n = rate / (speed * mid cross-section area),
-  // extinction = n * puff cross-section (mid-life puff size).
-  gz::math::Vector3d totalWind = this->windWorld;
+  const double T = this->EffectivePlumeLifetime();
+
+  // Transient plume growth and downwind detachment/dissipation.
+  if (this->emitting)
   {
-    gz::math::Vector3d plume = this->userWindWorld + this->windBuoyancy;
-    double speed = plume.Length();
-    if (speed < 1e-9)
+    this->activeMinAge = 0.0;
+    this->activeMaxAge = std::min(T, this->activeMaxAge + dt);
+  }
+  else if (this->activeMaxAge > this->activeMinAge)
+  {
+    this->activeMinAge = std::min(this->activeMaxAge, this->activeMinAge + dt);
+    if (this->activeMinAge >= this->activeMaxAge - 1e-4)
     {
-      plume = this->windBuoyancy;
-      speed = plume.Length();
-    }
-    speed = std::max(speed, 0.3);  // keep the math sane in degenerate calm
-    if (speed > 1e-9)
-    {
-      totalWind += plume;
-      const gz::math::Vector3d u = plume.Normalized();
-      const double L = speed * this->emitterLifetime;
-      const auto &h0 = this->derivedHalfSize;
-      const double r0 = std::max({h0.X(), h0.Y(), h0.Z()});
-      const double spread = this->plumeSpread;
-      const double rMax = r0 + spread * L;
-      const double rMid = r0 + spread * L * 0.5;
-      volume.coneShape = true;
-      volume.coneRadius0 = r0;
-      volume.coneSpread = spread;
-      volume.coneLength = L;
-      // Slab-test bounds must contain the whole cone (source margin r0
-      // on both axial ends, max radius laterally).
-      volume.halfSize.X() = r0 + L * 0.5;
-      volume.halfSize.Y() = rMax;
-      volume.halfSize.Z() = rMax;
-      volume.pose.Pos() += u * (L * 0.5);
-      const double pMid = this->emitterParticleSize.X() *
-          (1.0 + this->emitterScaleRate * this->emitterLifetime * 0.5);
-      const double area = GZ_PI * rMid * rMid;
-      volume.sigmaMax = this->sigmaScale * this->emitterRate * pMid * pMid /
-          (speed * std::max(1e-6, area));
-      volume.axialDilution = this->axialDilution;
+      this->activeMinAge = 0.0;
+      this->activeMaxAge = 0.0;
     }
   }
+  const bool plumeActive = (this->activeMaxAge > this->activeMinAge + 0.05);
+  const bool plumeActiveChanged = (plumeActive != this->lastPlumeActive);
+  this->lastPlumeActive = plumeActive;
 
-  // Turbulence: advect the patch pattern with the wind and let the
-  // overall density breathe slowly, so the smoke changes shape over
-  // time instead of sitting as a static box.
-  volume.turbulence = this->turbulence;
-  volume.noiseScale = this->noiseScale;
-  const double t = std::chrono::duration<double>(_info.simTime).count();
-  const gz::math::Vector3d windLocal =
-      volume.pose.Rot().Inverse().RotateVector(totalWind);
-  volume.noiseOffset =
-      windLocal * (t / std::max(1e-6, this->noiseScale));
-  volume.densityMod =
-      1.0 + 0.10 * std::sin(0.9 * t) + 0.06 * std::sin(2.3 * t + 1.7);
+  if (plumeActive)
+  {
+    const auto modelPose = gz::sim::worldPose(this->modelEntity, _ecm);
+    const bool modelPoseChanged = !this->hasLastVolume ||
+        (modelPose.Pos() - this->lastVolumeModelPose.Pos()).Length() > 1e-6 ||
+        std::abs(modelPose.Rot().Dot(this->lastVolumeModelPose.Rot())) <
+            1.0 - 1e-8;
+    const bool shouldRebuildVolume = this->volumeDirty || !this->hasLastVolume ||
+        plumeActiveChanged || modelPoseChanged ||
+        (simT - this->lastVolumeUpdateSimT >= 0.05);
+    if (shouldRebuildVolume)
+    {
+      this->volumeDirty = false;
+      this->hasLastVolume = true;
+      this->lastVolumeUpdateSimT = simT;
+      this->lastVolumeModelPose = modelPose;
+    // Anchor the lidar plume strictly at the static fire source in world
+    // frame (NOT using the meandered fog_link orientation, which previously
+    // caused the entire lidar cone to pivot wildly around its midpoint).
+    const gz::math::Vector3d fireOriginWorld =
+        (modelPose * this->fogLinkAuthoredPose *
+         gz::math::Pose3d(this->boxOffset, gz::math::Quaterniond::Identity)).Pos();
 
-  this->fog.SetVolume(volume);
-  this->fog.SetActive(this->emitting);
+    const gz::math::Vector3d gustWind = this->EvalGustWind(simT);
+    const double buoyMod = this->EvalBuoyancyMod(simT);
+
+    // Base source radii & calibrated core extinction from emitter params.
+    // h0.Y() is cross-wind half-width (size.x), h0.Z() is vertical half-height
+    // (size.y) per Ogre AreaEmitter axis mapping in UpdateDerivedParams.
+    const auto &h0 = this->derivedHalfSize;
+    const double r0Y = std::max(0.3, h0.Y());
+    const double r0Z = std::max(0.3, h0.Z());
+    const double r0Eq = std::sqrt(r0Y * r0Z);
+    const double p0 = std::max(0.1, std::max({this->emitterParticleSize.X(),
+                                              this->emitterParticleSize.Y(),
+                                              this->emitterParticleSize.Z()}));
+    const double v0 = std::max(0.6,
+        this->EvalPlumeVel(0.0, gustWind, buoyMod).Length());
+    const double sigmaBase = this->sigmaScale * this->emitterRate * p0 * p0 /
+        (v0 * GZ_PI * r0Y * r0Z);
+
+    // Sample the bent-over trajectory at N nodes across age [0, T].
+    constexpr int kN = FogVolume::kPlumeNodes;
+    std::array<gz::math::Vector3d, kN> posWorld;
+    std::array<double, kN> nodeRx{};
+    std::array<double, kN> nodeRy{};
+    std::array<double, kN> nodeRz{};
+    std::array<double, kN> nodeSig{};
+
+    for (int k = 0; k < kN; ++k)
+    {
+      const double age = T * static_cast<double>(k) / (kN - 1);
+      const gz::math::Vector3d pWorld = fireOriginWorld +
+          this->EvalPlumeOffset(age, simT);
+      posWorld[k] = pWorld;
+      const double arcLen = this->EvalPlumeArcLength(age, simT);
+
+      const auto radii = this->EvalPlumeRadii(age, arcLen);
+      const double rx = radii.X();
+      const double ry = radii.Y();
+      const double rz = radii.Z();
+      nodeRx[k] = rx;
+      nodeRy[k] = ry;
+      nodeRz[k] = rz;
+
+      const double vk = std::max(0.5,
+          this->EvalPlumeVelocity(age, simT).Length());
+      const double geomDil = std::pow(r0Eq / std::sqrt(ry * rz), 1.30);
+      const double velDil = std::pow(v0 / vk, 0.45);
+      const double ageFade = std::exp(-0.5 * this->axialDilution * age /
+          std::max(1e-3, T));
+
+      // Smooth 0.6 s transient front/tail gating against [activeMinAge, activeMaxAge].
+      double gate = 1.0;
+      if (this->activeMaxAge < T)
+      {
+        const double front = std::min(1.0, std::max(0.0,
+            (this->activeMaxAge - age) / 0.6));
+        gate *= front * front * (3.0 - 2.0 * front);
+      }
+      if (this->activeMinAge > 0.0)
+      {
+        const double tail = std::min(1.0, std::max(0.0,
+            (age - this->activeMinAge) / 0.6));
+        gate *= tail * tail * (3.0 - 2.0 * tail);
+      }
+      nodeSig[k] = sigmaBase * geomDil * velDil * ageFade * gate;
+    }
+
+    // Construct a chord-aligned broad-phase frame. The density lookup remains
+    // O(1) in chord X, while each node below carries its own local tangent and
+    // cross-wind normal for the actual 3-D cross-section.
+    gz::math::Vector3d chordVec = posWorld[kN - 1] - posWorld[0];
+    double chordLen = chordVec.Length();
+    gz::math::Vector3d uChord(0.0, 0.0, 1.0);
+    if (chordLen > 1e-4)
+      uChord = chordVec / chordLen;
+    else
+      chordLen = 1e-4;
+
+    gz::math::Vector3d eY = gz::math::Vector3d::UnitZ.Cross(uChord);
+    if (eY.Length() < 1e-3)
+      eY = gz::math::Vector3d::UnitY;
+    else
+      eY.Normalize();
+    const gz::math::Vector3d eZ = uChord.Cross(eY).Normalized();
+
+    const gz::math::Matrix3d rotChord(
+        uChord.X(), eY.X(), eZ.X(),
+        uChord.Y(), eY.Y(), eZ.Y(),
+        uChord.Z(), eY.Z(), eZ.Z());
+    const gz::math::Quaterniond qChord(rotChord);
+    const gz::math::Matrix3d invRotChord = rotChord.Transposed();
+
+    // Project nodes into the chord frame (origin at fireOriginWorld) and
+    // resample uniformly in chord X. Small wave-induced reversals are clamped
+    // only for the lookup parameter; the unclamped 3-D centers and local
+    // frames retain the actual curved geometry.
+    std::array<double, kN> projX{};
+    std::array<double, kN> projY{};
+    std::array<double, kN> projZ{};
+    for (int k = 0; k < kN; ++k)
+    {
+      const gz::math::Vector3d d = invRotChord * (posWorld[k] - posWorld[0]);
+      projX[k] = (k == 0) ? 0.0 : std::max(projX[k - 1], d.X());
+      projY[k] = d.Y();
+      projZ[k] = d.Z();
+    }
+    const double maxChordX = std::max(1e-4, projX[kN - 1]);
+
+    FogVolume volume;
+    volume.plumeShape = true;
+    volume.plumeChordLength = maxChordX;
+    volume.coreFraction = this->coreFraction;
+    volume.backscatterIntensity = this->backscatterIntensity;
+    volume.minTransmission = this->minTransmission;
+    volume.sigmaMax = sigmaBase;
+
+    std::array<gz::math::Vector3d, kN> centers;
+    int src = 0;
+    for (int i = 0; i < kN; ++i)
+    {
+      const double u = maxChordX * static_cast<double>(i) / (kN - 1);
+      while (src + 1 < kN - 1 && projX[src + 1] < u)
+        ++src;
+      const double dx = projX[src + 1] - projX[src];
+      const double f = dx > 1e-9
+          ? std::min(1.0, std::max(0.0, (u - projX[src]) / dx))
+          : 0.0;
+      const double cy = projY[src] + (projY[src + 1] - projY[src]) * f;
+      const double cz = projZ[src] + (projZ[src + 1] - projZ[src]) * f;
+      const double rx = nodeRx[src] + (nodeRx[src + 1] - nodeRx[src]) * f;
+      const double ry = nodeRy[src] + (nodeRy[src + 1] - nodeRy[src]) * f;
+      const double rz = nodeRz[src] + (nodeRz[src + 1] - nodeRz[src]) * f;
+      const double sig = nodeSig[src] + (nodeSig[src + 1] - nodeSig[src]) * f;
+
+      centers[i] = gz::math::Vector3d(u, cy, cz);
+      volume.plumeCenterY[i] = cy;
+      volume.plumeCenterZ[i] = cz;
+      volume.plumeRadiusX[i] = std::max(0.05, rx);
+      volume.plumeRadiusY[i] = std::max(0.05, ry);
+      volume.plumeRadiusZ[i] = std::max(0.05, rz);
+      volume.plumeSigma[i] = sig;
+    }
+
+    // Build local tangent/normal frames from neighboring resampled centers.
+    // normalZ is reconstructed as tangent x normalY in SigmaAt, avoiding a
+    // third interpolated vector and keeping the per-ray work bounded.
+    double maxSegmentLength = 0.0;
+    for (int i = 0; i < kN; ++i)
+    {
+      const auto &previous = centers[std::max(0, i - 1)];
+      const auto &next = centers[std::min(kN - 1, i + 1)];
+      auto tangent = next - previous;
+      if (tangent.Length() < 1e-6)
+        tangent = gz::math::Vector3d::UnitX;
+      tangent.Normalize();
+      auto normalY = gz::math::Vector3d::UnitY -
+          tangent * gz::math::Vector3d::UnitY.Dot(tangent);
+      if (normalY.Length() < 1e-4)
+      {
+        normalY = gz::math::Vector3d::UnitZ -
+            tangent * gz::math::Vector3d::UnitZ.Dot(tangent);
+      }
+      if (normalY.Length() < 1e-4)
+      {
+        normalY = gz::math::Vector3d::UnitX -
+            tangent * gz::math::Vector3d::UnitX.Dot(tangent);
+      }
+      normalY.Normalize();
+      volume.plumeTangent[i] = tangent;
+      volume.plumeNormalY[i] = normalY;
+      const auto normalZ = tangent.Cross(normalY).Normalized();
+      const double rx = volume.plumeRadiusX[i];
+      const double ry = volume.plumeRadiusY[i];
+      const double rz = volume.plumeRadiusZ[i];
+      const double irx = 1.0 / (rx * rx);
+      const double iry = 1.0 / (ry * ry);
+      const double irz = 1.0 / (rz * rz);
+      auto &q = volume.plumeQuadratic[i];
+      q[0] = tangent.X() * tangent.X() * irx +
+          normalY.X() * normalY.X() * iry + normalZ.X() * normalZ.X() * irz;
+      q[1] = tangent.X() * tangent.Y() * irx +
+          normalY.X() * normalY.Y() * iry + normalZ.X() * normalZ.Y() * irz;
+      q[2] = tangent.X() * tangent.Z() * irx +
+          normalY.X() * normalY.Z() * iry + normalZ.X() * normalZ.Z() * irz;
+      q[3] = tangent.Y() * tangent.Y() * irx +
+          normalY.Y() * normalY.Y() * iry + normalZ.Y() * normalZ.Y() * irz;
+      q[4] = tangent.Y() * tangent.Z() * irx +
+          normalY.Y() * normalY.Z() * iry + normalZ.Y() * normalZ.Z() * irz;
+      q[5] = tangent.Z() * tangent.Z() * irx +
+          normalY.Z() * normalY.Z() * iry + normalZ.Z() * normalZ.Z() * irz;
+      if (i > 0)
+        maxSegmentLength = std::max(maxSegmentLength,
+            (centers[i] - centers[i - 1]).Length());
+    }
+
+    // Bound the tilted ellipsoids, not just their horizontal projections.
+    // The small segment pad covers interpolation between adjacent nodes.
+    double minX = std::numeric_limits<double>::max();
+    double maxX = std::numeric_limits<double>::lowest();
+    double minY = std::numeric_limits<double>::max();
+    double maxY = std::numeric_limits<double>::lowest();
+    double minZ = std::numeric_limits<double>::max();
+    double maxZ = std::numeric_limits<double>::lowest();
+    const double pad = 0.15 * maxSegmentLength;
+    for (int i = 0; i < kN; ++i)
+    {
+      const auto &t = volume.plumeTangent[i];
+      const auto &ny = volume.plumeNormalY[i];
+      const auto nz = t.Cross(ny).Normalized();
+      const double rx = volume.plumeRadiusX[i];
+      const double ry = volume.plumeRadiusY[i];
+      const double rz = volume.plumeRadiusZ[i];
+      const double ex = std::sqrt(std::pow(rx * t.X(), 2) +
+          std::pow(ry * ny.X(), 2) + std::pow(rz * nz.X(), 2)) + pad;
+      const double ey = std::sqrt(std::pow(rx * t.Y(), 2) +
+          std::pow(ry * ny.Y(), 2) + std::pow(rz * nz.Y(), 2)) + pad;
+      const double ez = std::sqrt(std::pow(rx * t.Z(), 2) +
+          std::pow(ry * ny.Z(), 2) + std::pow(rz * nz.Z(), 2)) + pad;
+      const auto &c = centers[i];
+      minX = std::min(minX, c.X() - ex);
+      maxX = std::max(maxX, c.X() + ex);
+      minY = std::min(minY, c.Y() - ey);
+      maxY = std::max(maxY, c.Y() + ey);
+      minZ = std::min(minZ, c.Z() - ez);
+      maxZ = std::max(maxZ, c.Z() + ez);
+    }
+
+    const double midX = 0.5 * (minX + maxX);
+    const double midY = 0.5 * (minY + maxY);
+    const double midZ = 0.5 * (minZ + maxZ);
+    volume.plumeOriginX = -midX;
+    volume.halfSize = gz::math::Vector3d(
+        std::max(0.1, 0.5 * (maxX - minX)),
+        std::max(0.1, 0.5 * (maxY - minY)),
+        std::max(0.1, 0.5 * (maxZ - minZ)));
+    // Shift centers relative to the AABB midpoint in Y/Z. Center X is
+    // reconstructed as u + plumeOriginX in SigmaAt.
+    for (int i = 0; i < kN; ++i)
+    {
+      volume.plumeCenterY[i] -= midY;
+      volume.plumeCenterZ[i] -= midZ;
+    }
+    volume.pose = gz::math::Pose3d(
+        posWorld[0] + rotChord * gz::math::Vector3d(midX, midY, midZ),
+        qChord);
+
+    // Turbulence: advect the 2-octave patch pattern with the effective wind
+    // plus gentle buoyant drift and slow density breathing.
+    const gz::math::Vector3d totalWind = this->windWorld + gustWind +
+        gz::math::Vector3d(0.0, 0.0, this->buoyancyResidual + 0.35 * this->buoyancySpeed);
+    volume.turbulence = this->turbulence;
+    volume.noiseScale = this->noiseScale;
+    const gz::math::Vector3d windLocal = invRotChord * totalWind;
+    volume.noiseOffset =
+        windLocal * (simT / std::max(1e-6, this->noiseScale));
+    volume.densityMod =
+        1.0 + 0.12 * std::sin(0.9 * simT) + 0.06 * std::sin(2.3 * simT + 1.7);
+
+    this->fog.SetVolume(volume);
+    this->fog.SetActive(true);
+    }
+  }
+  else
+  {
+    this->hasLastVolume = false;
+    this->fog.SetActive(false);
+  }
 
   // Sensor world poses. The entity lookup is cached, but the POSE must be
   // recomputed every iteration: the robot drives, and a stale sensor pose
@@ -546,10 +1428,7 @@ void FogLidarEffect::PostUpdate(
             << "' pose resolved, fog interaction active for this stream\n";
   }
 
-  // --- Fire source + wind velocity commands (throttled) ---
-  const double simT =
-      std::chrono::duration<double>(_info.simTime).count();
-
+  // --- Fire source + wind/stage velocity commands (throttled) ---
   // One-time resolution of the world name, fire entities and the light
   // command publisher. If the model has no fire link, this simply
   // resolves to null entities once and never retries.
@@ -596,20 +1475,28 @@ void FogLidarEffect::PostUpdate(
     cmd.set_attenuation_constant(0.35f);
     cmd.set_attenuation_linear(0.06f);
     cmd.set_attenuation_quadratic(0.02f);
-    cmd.set_range(18.0f);
+    cmd.set_range(20.0f);
     cmd.set_cast_shadows(false);
     cmd.set_intensity(static_cast<float>(_intensity));
     cmd.set_is_light_off(_off);
     return cmd;
   };
 
-  // Fire emitter on/off mirrors the fog emitter state (10 Hz throttle).
-  if (simT - this->lastFirePublishTime >= 0.1)
+  // Fire emitter on/off mirrors the fog emitter state (immediate state
+  // transitions; 1 Hz emitting:true keepalive so a late-joining GUI always
+  // picks up the flames; 5 Hz flicker throttle while lit).
+  const bool fireStateChanged = this->emitting != this->lastFireEmitting;
+  const bool fireEmitKeepaliveDue = this->emitting &&
+      (this->lastFireEmitKeepaliveTime < 0.0 ||
+       simT < this->lastFireEmitKeepaliveTime ||
+       simT - this->lastFireEmitKeepaliveTime >= 1.0);
+  if (this->fireDirty || fireStateChanged || fireEmitKeepaliveDue ||
+      simT - this->lastFirePublishTime >= 0.2)
   {
-    const bool stateChanged = this->emitting != this->lastFireEmitting;
-    if (this->fireDirty || stateChanged)
+    if (this->fireDirty || fireStateChanged)
     {
       this->lastFirePublishTime = simT;
+      this->lastFireEmitKeepaliveTime = simT;
       this->fireDirty = false;
       this->lastFireEmitting = this->emitting;
       if (this->fireCmdPub)
@@ -624,6 +1511,14 @@ void FogLidarEffect::PostUpdate(
       {
         this->lightCmdPub.Publish(buildLightCmd(0.0, true));
       }
+    }
+    else if (fireEmitKeepaliveDue && this->fireCmdPub)
+    {
+      this->lastFireEmitKeepaliveTime = simT;
+      gz::msgs::ParticleEmitter cmd;
+      cmd.set_name(this->fireEmitterName);
+      cmd.mutable_emitting()->set_data(true);
+      this->fireCmdPub.Publish(cmd);
     }
     // Flicker the fire light while the fog (and therefore the fire) is
     // on: random flicker plus two slow sines so it never looks periodic.
@@ -646,83 +1541,103 @@ void FogLidarEffect::PostUpdate(
     }
   }
 
-  // Wind emission-speed commands. Re-published every second with a
-  // gust modulation so the plume speed varies non-uniformly, and
-  // immediately on wind commands (windCmdDirty is set by OnWindCmd).
-  if (this->windCmdDirty || simT - this->lastSteerPublishTime >= 1.0)
-  {
-    this->windCmdDirty = false;
-    this->lastSteerPublishTime = simT;
-    gz::math::Vector3d plume = this->userWindWorld + this->windBuoyancy;
-    double speed = plume.Length();
-    if (speed < 1e-9)
-    {
-      plume = this->windBuoyancy;
-      speed = plume.Length();
-    }
-    speed = std::max(speed, 0.3);
-    // Gust modulation: the plume speed breathes non-uniformly.
-    const double gust = 1.0 + 0.15 * std::sin(0.53 * simT + 1.1) +
-        0.10 * std::sin(1.9 * simT + 0.3);
-    gz::msgs::ParticleEmitter cmd;
-    cmd.set_name(this->fogEmitterName);
-    // Spread around the gusty speed: particles fan out longitudinally.
-    cmd.mutable_min_velocity()->set_data(speed * gust * 0.7);
-    cmd.mutable_max_velocity()->set_data(speed * gust * 1.3);
-    this->emitterCmdPub.Publish(cmd);
-  }
+  // Visual stage velocity and secondary-emitter commands are published from
+  // PreUpdate by UpdateStageCommands, using the same trajectory as this
+  // analytical volume.  No separate single-emitter steering command remains.
 }
 
 //////////////////////////////////////////////////
 void FogLidarEffect::OnEmitterCmd(const gz::msgs::ParticleEmitter &_msg)
 {
   std::lock_guard<std::mutex> lock(this->mutex);
-  bool densityChanged = false;
+  unsigned int changedFields = 0;
 
   // Only update the on/off state when the command actually carries the
-  // emitting field. The launch file's fog presets (fog_intensity /
-  // fog_size) send rate/size-only commands, and gz applies those
-  // field-by-field without touching the emission state - this plugin
-  // must do the same, otherwise a preset command would silently turn
-  // the lidar effect off while the visual smoke keeps burning.
+  // emitting field. Repeated emitting:true messages must NOT reset the
+  // expanding plume front.
   if (_msg.has_emitting())
   {
-    this->emitting = _msg.emitting().data();
-    this->fireDirty = true;  // the fire source follows the fog state
+    const bool newEmitting = _msg.emitting().data();
+    this->emittingCmdReceived = true;
+    if (newEmitting != this->emitting)
+    {
+      this->emitting = newEmitting;
+      this->fireDirty = true;  // the fire source follows the fog state
+      this->poseResyncNeeded = true;  // sync all stages after scene changes
+    }
   }
 
-  // Track the emitter parameters so the lidar effect follows the visual
-  // smoke when the fog_intensity / fog_size presets retune the emitter.
+  // Track only finite, physically usable emitter parameters. Invalid fields
+  // are rejected independently so one bad value cannot poison the plume.
   if (_msg.has_rate())
   {
-    this->emitterRate = _msg.rate().data();
-    densityChanged = true;
+    const double value = _msg.rate().data();
+    if (std::isfinite(value) && value >= 0.0)
+    {
+      this->emitterRate = value;
+      changedFields |= kEmitterRateField;
+    }
+    else
+      gzerr << "[FogLidarEffect] ignoring invalid emitter rate\n";
   }
   if (_msg.has_size())
   {
-    this->emitterSize = gz::math::Vector3d(
+    const gz::math::Vector3d value(
         _msg.size().x(), _msg.size().y(), _msg.size().z());
-    densityChanged = true;
+    if (std::isfinite(value.X()) && std::isfinite(value.Y()) &&
+        std::isfinite(value.Z()) && value.X() >= 0.0 &&
+        value.Y() >= 0.0 && value.Z() >= 0.0)
+    {
+      this->emitterSize = value;
+      changedFields |= kEmitterSizeField;
+    }
+    else
+      gzerr << "[FogLidarEffect] ignoring invalid emitter size\n";
   }
   if (_msg.has_particle_size())
   {
-    this->emitterParticleSize = gz::math::Vector3d(
+    const gz::math::Vector3d value(
         _msg.particle_size().x(), _msg.particle_size().y(),
         _msg.particle_size().z());
-    densityChanged = true;
+    if (std::isfinite(value.X()) && std::isfinite(value.Y()) &&
+        std::isfinite(value.Z()) && value.X() >= 0.0 &&
+        value.Y() >= 0.0 && value.Z() >= 0.0)
+    {
+      this->emitterParticleSize = value;
+      changedFields |= kEmitterParticleSizeField;
+    }
+    else
+      gzerr << "[FogLidarEffect] ignoring invalid particle size\n";
   }
   if (_msg.has_lifetime())
   {
-    this->emitterLifetime = _msg.lifetime().data();
-    densityChanged = true;
+    const double value = _msg.lifetime().data();
+    if (std::isfinite(value) && value > 0.0)
+    {
+      this->emitterLifetime = value;
+      changedFields |= kEmitterLifetimeField;
+    }
+    else
+      gzerr << "[FogLidarEffect] ignoring invalid emitter lifetime\n";
   }
   if (_msg.has_scale_rate())
   {
-    this->emitterScaleRate = _msg.scale_rate().data();
-    densityChanged = true;
+    const double value = _msg.scale_rate().data();
+    if (std::isfinite(value) && value >= 0.0)
+    {
+      this->emitterScaleRate = value;
+      changedFields |= kEmitterScaleRateField;
+    }
+    else
+      gzerr << "[FogLidarEffect] ignoring invalid emitter scale rate\n";
   }
-  if (densityChanged)
+  if (changedFields != 0)
+  {
+    this->emitterParamsCmdReceived = true;
+    this->volumeDirty = true;
     this->UpdateDerivedParams();
+    this->MirrorPrimaryParams(changedFields);
+  }
 }
 
 //////////////////////////////////////////////////
@@ -734,6 +1649,8 @@ void FogLidarEffect::OnScan(const gz::msgs::LaserScan &_msg,
   // happens on the stream's worker thread (see StreamConfig::mtx).
   {
     std::lock_guard<std::mutex> lock(_cfg.mtx);
+    if (_cfg.demandDriven && !_cfg.inputActive)
+      return;
     _cfg.pendingScan = std::make_shared<gz::msgs::LaserScan>(_msg);
     _cfg.hasPending = true;
   }
@@ -821,11 +1738,24 @@ void FogLidarEffect::ProcessScan(const gz::msgs::LaserScan &_msg,
   const double elMax = _msg.vertical_angle_max();
   const gz::math::Vector3d origin = sensorPose.Pos();
   const gz::math::Matrix3d rotMatrix(sensorPose.Rot());
+  const gz::math::Vector3d localOrigin = model.LocalOrigin(origin);
+
+  std::vector<double> cosAz(width);
+  std::vector<double> sinAz(width);
+  for (unsigned int col = 0; col < width; ++col)
+  {
+    const double az = azMin + (width > 1
+        ? static_cast<double>(col) / (width - 1) : 0.0) * (azMax - azMin);
+    cosAz[col] = std::cos(az);
+    sinAz[col] = std::sin(az);
+  }
 
   for (unsigned int row = 0; row < height; ++row)
   {
     const double el = elMin + (height > 1
         ? static_cast<double>(row) / (height - 1) : 0.0) * (elMax - elMin);
+    const double cosEl = std::cos(el);
+    const double sinEl = std::sin(el);
     for (unsigned int col = 0; col < width; ++col)
     {
       const size_t i = static_cast<size_t>(row) * width + col;
@@ -835,14 +1765,12 @@ void FogLidarEffect::ProcessScan(const gz::msgs::LaserScan &_msg,
       if (std::isnan(range) || range <= 0.0)
         continue;
       const bool missed = !std::isfinite(range);
-      const double az = azMin + (width > 1
-          ? static_cast<double>(col) / (width - 1) : 0.0) * (azMax - azMin);
       const gz::math::Vector3d dirSensor(
-          std::cos(el) * std::cos(az),
-          std::cos(el) * std::sin(az),
-          std::sin(el));
+          cosEl * cosAz[col],
+          cosEl * sinAz[col],
+          sinEl);
       const gz::math::Vector3d dirWorld = rotMatrix * dirSensor;
-      const auto res = model.ApplyRay(origin, dirWorld, range, rng);
+      const auto res = model.ApplyRayWithLocalOrigin(localOrigin, dirWorld, range, rng);
       switch (res.type)
       {
         case RayResult::Type::kSurface:
@@ -881,6 +1809,8 @@ void FogLidarEffect::OnCloud(const gz::msgs::PointCloudPacked &_msg,
   // the shared reception thread.
   {
     std::lock_guard<std::mutex> lock(_cfg.mtx);
+    if (_cfg.demandDriven && !_cfg.inputActive)
+      return;
     _cfg.pendingCloud = std::make_shared<gz::msgs::PointCloudPacked>(_msg);
     _cfg.hasPending = true;
   }
@@ -989,6 +1919,7 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
 
   const gz::math::Vector3d origin = sensorPose.Pos();
   const gz::math::Matrix3d rotMatrix(sensorPose.Rot());
+  const gz::math::Vector3d localOrigin = model.LocalOrigin(origin);
   // Pinhole intrinsics are constant for the whole cloud. In particular,
   // do not evaluate tan() again for every missed pixel in smoke.
   double camCx = 0.0, camCy = 0.0, camFx = 1.0, camFy = 1.0;
@@ -1081,7 +2012,7 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
       continue;
     }
     const gz::math::Vector3d dirWorld = rotMatrix * dirSensor;
-    const auto res = model.ApplyRay(origin, dirWorld, surfRange, rng);
+    const auto res = model.ApplyRayWithLocalOrigin(localOrigin, dirWorld, surfRange, rng);
     if (res.type == RayResult::Type::kDrop)
       continue;  // compacted out of the output cloud
     if (res.type == RayResult::Type::kSurface && !valid)
@@ -1202,7 +2133,7 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
 
   out.set_width(kept);
   out.set_row_step(kept * step);
-  out.set_data(data);
+  out.mutable_data()->swap(data);
   out.set_is_dense(false);
   if (_cfg.rateHz > 0.0)
     _cfg.lastProcStamp = stamp;
@@ -1217,6 +2148,8 @@ void FogLidarEffect::OnImage(const gz::msgs::Image &_msg,
   // Enqueue only (see OnScan).
   {
     std::lock_guard<std::mutex> lock(_cfg.mtx);
+    if (_cfg.demandDriven && !_cfg.inputActive)
+      return;
     _cfg.pendingImage = std::make_shared<gz::msgs::Image>(_msg);
     _cfg.hasPending = true;
   }
@@ -1324,6 +2257,7 @@ void FogLidarEffect::ProcessImage(const gz::msgs::Image &_msg,
   const double fy = cy / std::tan(_cfg.elMax);
   const gz::math::Vector3d origin = sensorPose.Pos();
   const gz::math::Matrix3d rotMatrix(sensorPose.Rot());
+  const gz::math::Vector3d localOrigin = model.LocalOrigin(origin);
   const double inf = std::numeric_limits<double>::infinity();
 
   gz::msgs::Image out = _msg;
@@ -1353,7 +2287,7 @@ void FogLidarEffect::ProcessImage(const gz::msgs::Image &_msg,
         const bool valid = std::isfinite(d) && d > 0.0f;
         const double surfRange = valid ? static_cast<double>(d) * norm : inf;
         const gz::math::Vector3d dirWorld = rotMatrix * dirSensor;
-        const auto res = model.ApplyRay(origin, dirWorld, surfRange, rng);
+        const auto res = model.ApplyRayWithLocalOrigin(localOrigin, dirWorld, surfRange, rng);
         float outValue = d;  // kSurface: keep the original depth
         if (res.type == RayResult::Type::kFog)
           outValue = static_cast<float>(res.range / norm);
@@ -1403,6 +2337,23 @@ void FogLidarEffect::ProcessImage(const gz::msgs::Image &_msg,
 //////////////////////////////////////////////////
 FogLidarEffect::~FogLidarEffect()
 {
+  // Prevent new demand-driven callbacks before stopping the workers. As in
+  // UpdateStreamSubscriptions, unsubscribe without holding cfg.mtx.
+  for (auto &cfg : this->streams)
+  {
+    if (!cfg->demandDriven)
+      continue;
+    {
+      std::lock_guard<std::mutex> lock(cfg->mtx);
+      cfg->inputActive = false;
+      cfg->hasPending = false;
+      cfg->pendingScan.reset();
+      cfg->pendingCloud.reset();
+      cfg->pendingImage.reset();
+    }
+    cfg->subscriber.Unsubscribe();
+  }
+
   // Stop and join the stream worker threads before the StreamConfig
   // objects (and this plugin) are destroyed.
   for (auto &cfg : this->streams)
@@ -1418,6 +2369,7 @@ FogLidarEffect::~FogLidarEffect()
     if (cfg->worker.joinable())
       cfg->worker.join();
   }
+  this->rosDemandNode.reset();
 }
 
 }  // namespace fog_effect

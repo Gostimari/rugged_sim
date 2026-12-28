@@ -10,7 +10,9 @@
 #include <gz/sim/EntityComponentManager.hh>
 #include <gz/sim/System.hh>
 #include <gz/transport/Node.hh>
+#include <rclcpp/rclcpp.hpp>
 
+#include <array>
 #include <map>
 #include <atomic>
 #include <condition_variable>
@@ -29,8 +31,8 @@ namespace fog_effect
 
 // One lidar stream to process: subscribe <input>, apply the fog model,
 // republish on <output>. When the fog is inactive the input is republished
-// unchanged (pass-through), so /fogged/* topics always stay alive as long
-// as the fog generator model exists in the world.
+// unchanged (pass-through). Output publishers remain advertised while the
+// model exists; opted-in demand-driven streams publish only with consumers.
 struct StreamConfig
 {
   enum class Type { kScan, kCloud, kImage };
@@ -39,6 +41,18 @@ struct StreamConfig
   std::string output;
   std::string sensorName;  // gz entity name of the sensor, for its world pose
   gz::transport::Node::Publisher pub;
+
+  // Optional demand-driven input. With demandRosTopic set, the raw
+  // subscription exists only while that ROS topic has consumers. This lets
+  // Gazebo idle an unused rendering sensor without relying on Gazebo's
+  // one-shot lazy-discovery route. With no ROS topic, output publisher
+  // connections are used instead. The subscription handle is managed by the
+  // simulation thread; inputActive and pending messages are guarded by mtx.
+  // Streams without this opt-in retain permanent subscriptions.
+  bool demandDriven = false;
+  std::string demandRosTopic;
+  gz::transport::Node::Subscriber subscriber;
+  bool inputActive = false;
 
   // Optional angular FoV of an ORGANIZED cloud (height > 1), used to
   // recover the ray direction of points that missed all geometry (NaN)
@@ -91,43 +105,84 @@ struct StreamConfig
   std::shared_ptr<const gz::msgs::Image> pendingImage;
 };
 
+// One visual segment of the bent-over plume. Stock gz particles travel in
+// straight lines, so several short, overlapping emitters approximate the
+// curved analytical trajectory instead of one emitter shooting through it.
+struct EmitterStage
+{
+  std::string linkName;
+  std::string emitterName;
+  gz::sim::Entity linkEntity = gz::sim::kNullEntity;
+  gz::sim::Entity emitterEntity = gz::sim::kNullEntity;
+  gz::math::Pose3d authoredPose{gz::math::Pose3d::Zero};
+  gz::transport::Node::Publisher cmdPub;
+  std::string cmdTopic;
+
+  // Age interval as a fraction of the total analytical plume lifetime.
+  double ageBegin = 0.0;
+  double ageEnd = 1.0;
+  double rateScale = 1.0;
+  double particleSizeScale = 1.0;
+  double scaleRateScale = 1.0;
+  double lifetimeScale = 1.0;
+
+  // Authored values are retained so primary-emitter presets can be mirrored
+  // proportionally to every secondary stage without a second control API.
+  double authoredRate = 0.0;
+  double authoredLifetime = 1.0;
+  double authoredScaleRate = 0.0;
+  gz::math::Vector3d authoredSize{1.0, 1.0, 1.0};
+  gz::math::Vector3d authoredParticleSize{1.0, 1.0, 1.0};
+
+  bool emitting = false;
+  bool lastEmitting = false;
+  bool paramsDirty = true;  // initial full configuration
+  unsigned int dirtyFields = 0;  // bitmask of changed primary preset fields
+  bool hasLastSpeed = false;
+  double lastSpeed = 0.0;
+  bool hasLastPose = false;
+  gz::math::Vector3d lastDirection{gz::math::Vector3d::UnitX};
+  gz::math::Vector3d lastPosition{gz::math::Vector3d::Zero};
+};
+
 // Model-attached system plugin (lives inside the Fog Generator model, so it
 // loads automatically in every world that includes it). Applies the FogModel
 // to lidar streams and republishes them on /fogged/* topics.
 //
-// The fog volume and density DERIVE from the particle emitter in the same
-// model (rate, size, particle_size, lifetime), read from the SDF at startup
-// and updated live from the emitter command topic - so the fog_intensity /
-// fog_size launch presets retune the lidar effect automatically, and the
-// effect volume matches the visual emission volume.
+// The fog volume and density derive from the primary particle emitter
+// (rate, size, particle_size, lifetime), read from the SDF at startup and
+// updated live from its command topic. fog_intensity / fog_size therefore
+// retune both the visual stages and the analytical effect. Six short visual
+// emitters approximate the shared curved trajectory because native Ogre
+// particles travel in straight lines; the sensor volume uses the same 3-D
+// sampler and local tangent-frame cross-sections.
 //
 // SDF configuration (inside the <plugin> block of the fog generator model):
-//   <sigma_scale>1.0</sigma_scale>        multiplier on the derived density
-//   <core_fraction>0.35</core_fraction>   full-density core fraction (soft edges)
+//   <sigma_scale>0.35</sigma_scale>       multiplier on the derived density
+//   <core_fraction>0.45</core_fraction>   full-density core fraction (soft edges)
 //   <backscatter_intensity>-1</...>       fog return intensity (-1 = keep original)
 //   <min_transmission>0.03</...>         drop surface returns below this
-//   <box_offset>0 0 0</box_offset>        box center offset, model frame
-//   <turbulence>0.7</turbulence>          patchy density (0 = uniform)
-//   <noise_scale>2.5</noise_scale>        billow feature size [m]
-//   <wind>0.6 0.25 0</wind>               wind advecting the pattern, m/s
+//   <box_offset>0 0 0</box_offset>        source offset, model frame
+//   <turbulence>0.8</turbulence>          patchy density (0 = uniform)
+//   <noise_scale>3.0</noise_scale>        billow feature size [m]
+//   <wind>0.0 0.6 0</wind>                wind advecting the pattern, m/s
 //   <wind_topic>/model/fog_generator/wind</wind_topic>
 //                                         gz.msgs.Vector3d wind commands
-//   <wind_buoyancy>0 0 0.4</wind_buoyancy> rise added to commanded wind
-//   <fire_intensity>3.0</fire_intensity>  fire light base intensity
+//   <ambient_wind>0.0 2.5 0</ambient_wind> default +Y breeze
+//   <buoyancy_speed>1.0</buoyancy_speed>  initial buoyant rise, m/s
+//   <plume_lifetime>10.5</plume_lifetime> total analytical age window, s
+//   <fire_intensity>4.5</fire_intensity>  fire light base intensity
 //   <fire_flicker>0.35</fire_flicker>     fire light flicker amplitude
-//   <link_name>fog_link</link_name>       emitter link (cmd topic)
+//   <link_name>fog_link</link_name>       primary emitter link (cmd topic)
 //   <emitter_name>emitter</emitter_name>
 //
-// Wind steering: the fog link is permanently steered so the emitter's
-// +X (the particle emission direction) points along the plume (user
-// wind + buoyancy, with a slow turbulent meander), the emission speed
-// follows the wind speed via the emitter cmd topic, and the lidar
-// density volume extends from the fire source downwind, expanding and
-// diluting, so the pointcloud smoke follows the visual plume. Calm
-// (zero user wind) gives a rising column from the fire. The fire source
-// (fire_link/fire_emitter/fire_light in the same model) mirrors the fog
-// emitter on/off state and flickers its point light via
-// /world/<world>/light_config while the fog is on.
+// PreUpdate positions every visual stage at EvalPlumeOffset(ageBegin), aims
+// its +X axis along the chord to ageEnd, and mirrors primary presets to the
+// secondary command publishers. PostUpdate builds the analytical plume from
+// the same offset/radius functions. Calm wind gives a rising column; the
+// signed centerline meander is smoothly suppressed at zero horizontal wind.
+// The fire source (fire_link/fire_emitter/fire_light) mirrors the primary
+// on/off state and flickers via /world/<world>/light_config while fog is on.
 //   <stream>
 //     <type>scan|cloud|image</type>
 //     <sensor>livox_hap</sensor>          gz entity name of the sensor
@@ -152,8 +207,8 @@ class FogLidarEffect : public gz::sim::System,
       gz::sim::EntityComponentManager &_ecm,
       gz::sim::EventManager &_eventMgr) override;
 
-  // Applies the wind steering rotation to the fog link pose (mutable
-  // ECM access is only available here, not in PostUpdate).
+  // Updates all visual-stage poses and command publishers (mutable ECM
+  // access is only available here, not in PostUpdate).
   public: void PreUpdate(
       const gz::sim::UpdateInfo &_info,
       gz::sim::EntityComponentManager &_ecm) override;
@@ -180,21 +235,56 @@ class FogLidarEffect : public gz::sim::System,
                              StreamConfig &_cfg);
   private: void ProcessImage(const gz::msgs::Image &_msg,
                              StreamConfig &_cfg);
+  // Follow ROS/output demand for opted-in streams, creating or destroying
+  // only their raw input subscription. Called before the fog mutex in
+  // PreUpdate.
+  private: void UpdateStreamSubscriptions();
+  // Initialize only the graph-query node used by ROS-demand streams. The
+  // process-wide rclcpp context is shared with the Livox plugin and is not
+  // shut down here.
+  private: void InitializeRosDemandNode(gz::sim::Entity _entity);
   private: void OnEmitterCmd(const gz::msgs::ParticleEmitter &_msg);
   private: void OnWindCmd(const gz::msgs::Vector3d &_msg);
   // Recomputes the derived fog volume (half extents, peak density) from
   // the emitter parameters. Call with the mutex held (or from Configure).
   private: void UpdateDerivedParams();
 
+  // Analytical bent-over plume trajectory helpers (shared by PreUpdate
+  // emitter steering and PostUpdate lidar volume generation).
+  private: gz::math::Vector3d EvalGustWind(double _simT) const;
+  private: gz::math::Vector3d EvalCrossAxis(
+      const gz::math::Vector3d &_wind) const;
+  private: gz::math::Vector3d EvalPlumeVel(
+      double _age, const gz::math::Vector3d &_wind, double _buoyMod) const;
+  private: gz::math::Vector3d EvalPlumePos(
+      double _age, const gz::math::Vector3d &_wind, double _buoyMod) const;
+  // Shared visual/lidar sampler. The offset includes the same gust,
+  // buoyancy modulation and 3-D meander for every consumer.
+  private: gz::math::Vector3d EvalPlumeOffset(double _age, double _simT) const;
+  private: gz::math::Vector3d EvalPlumeVelocity(double _age, double _simT) const;
+  private: double EvalPlumeArcLength(double _age, double _simT) const;
+  // Returns (axial, cross-wind, vertical) radii for the shared sampler.
+  private: gz::math::Vector3d EvalPlumeRadii(
+      double _age, double _arcLen) const;
+  private: double EvalLateralWave(double _age, double _simT) const;
+  private: double EvalVerticalWave(double _age, double _simT) const;
+  private: double EvalAxialWave(double _age, double _simT) const;
+  private: double EvalBuoyancyMod(double _simT) const;
+  private: double EffectivePlumeLifetime() const;
+  private: void UpdateStageCommands(double _simT, double _plumeLifetime);
+  private: void MirrorPrimaryParams(unsigned int _fields);
+
   private: gz::sim::Entity modelEntity = gz::sim::kNullEntity;
   private: gz::transport::Node node;
   private: FogModel fog;
   private: gz::math::Vector3d boxOffset = gz::math::Vector3d::Zero;
   private: bool emitting = false;
+  private: bool emittingCmdReceived = false;
+  private: bool emitterParamsCmdReceived = false;
 
   // Plugin calibration parameters.
-  private: double sigmaScale = 1.0;
-  private: double coreFraction = 0.75;
+  private: double sigmaScale = 0.35;
+  private: double coreFraction = 0.45;
   private: double volumeScale = 1.0;
   private: double backscatterIntensity = -1.0;
   private: double minTransmission = 0.03;
@@ -202,20 +292,19 @@ class FogLidarEffect : public gz::sim::System,
   // Turbulence: patchy, wind-advected density (breaks the uniform
   // "wall" of returns at the volume face into billows and gaps that
   // drift and change shape over time).
-  private: double turbulence = 0.7;       // 0 = legacy uniform density
-  private: double noiseScale = 2.5;       // billow feature size [m]
-  private: gz::math::Vector3d windWorld{0.6, 0.25, 0.0};  // world m/s
+  private: double turbulence = 0.8;       // 0 = legacy uniform density
+  private: double noiseScale = 3.0;       // billow feature size [m]
+  private: gz::math::Vector3d windWorld{0.0, 0.6, 0.0};  // world m/s
 
   // Emitter parameters (initial values from the model SDF, updated live
   // from the emitter command topic).
-  private: double emitterRate = 150.0;
-  private: gz::math::Vector3d emitterSize{10.0, 6.0, 20.0};
-  private: gz::math::Vector3d emitterParticleSize{2.5, 2.5, 2.5};
-  private: double emitterLifetime = 3.0;
+  private: double emitterRate = 240.0;
+  private: gz::math::Vector3d emitterSize{1.2, 1.2, 0.6};
+  private: gz::math::Vector3d emitterParticleSize{0.65, 0.65, 0.65};
+  private: double emitterLifetime = 1.2;
 
   // Derived fog volume parameters (recomputed by UpdateDerivedParams).
-  private: gz::math::Vector3d derivedHalfSize{5.0, 10.0, 3.0};
-  private: double derivedSigmaMax = 6.0;
+  private: gz::math::Vector3d derivedHalfSize{0.3, 0.6, 0.6};
 
   // Max threads used to process one cloud (1 = single-threaded).
   private: unsigned int maxThreads = 4;
@@ -231,39 +320,65 @@ class FogLidarEffect : public gz::sim::System,
   private: std::atomic<unsigned int> seedCounter{0};
 
   private: std::vector<std::unique_ptr<StreamConfig>> streams;
+  private: bool hasDemandDrivenStreams = false;
+  private: bool hasRosDemandStreams = false;
+  private: rclcpp::Node::SharedPtr rosDemandNode;
+  private: std::chrono::steady_clock::time_point nextSubscriptionCheck{};
   private: std::map<std::string, gz::sim::Entity> sensorEntities;
   private: std::map<std::string, gz::math::Pose3d> sensorPoses;
 
-  // --- Plume steering (always active) ---
-  // The fog link is permanently steered so the emitter's +X (particle
-  // emission direction) points along the plume = wind + buoyancy, with a
-  // slow turbulent meander (sum-of-sines wobble) so the plume waves and
-  // fans out non-uniformly. The wind defaults to a gentle ambient breeze
-  // (ambient_wind) so the smoke always drifts sideways; wind topic
-  // commands replace it (zero vector = pure buoyancy column). The density
-  // volume follows: a cone from the fire extending downwind by
-  // speed*lifetime, expanding laterally (plume_spread) and diluting
-  // along the axis (axial_dilution, applied in FogModel::SigmaAt).
-  private: gz::math::Vector3d userWindWorld{1.5, 0.3, 0.0};  // default = ambient breeze
-  private: gz::math::Vector3d ambientWind{1.5, 0.3, 0.0};
-  private: bool windDirty = false;       // steering needs re-applying
-  private: bool windCmdDirty = false;    // velocity cmd needs publishing
-  private: gz::math::Vector3d windBuoyancy{0.0, 0.0, 1.2};
-  private: double plumeSpread = 0.25;     // lateral expansion per meter downwind
-  private: double meanderYaw = 0.25;      // turbulent wobble amplitude [rad]
-  private: double meanderPitch = 0.10;
-  private: double meanderPeriod = 0.25;   // steering update period [s]
-  private: double axialDilution = 0.7;    // downwind density thinning
+  // --- Shared bent-over plume physics and visual stages (always active) ---
+  // The mean wind remains world-frame and defaults to +Y. Buoyancy is strong
+  // at the fire and decays as the plume entrains wind, producing a rising
+  // column that bends over instead of a horizontal sheet at sensor height.
+  private: gz::math::Vector3d userWindWorld{0.0, 2.5, 0.0};
+  private: gz::math::Vector3d ambientWind{0.0, 2.5, 0.0};
+  private: gz::math::Vector3d effectiveWindWorld{0.0, 2.5, 0.0};
+  private: bool windDirty = false;
+  private: bool windCmdDirty = false;
+  private: double windSlewTau = 1.5;
+  private: gz::math::Vector3d windBuoyancy{0.0, 0.0, 1.0};  // legacy fallback
+  private: double buoyancySpeed = 1.0;
+  private: double buoyancyResidual = 0.08;
+  private: double buoyancyTau = 1.8;
+  private: double windCouplingTau = 2.0;
+  private: double initialWindFrac = 0.10;
+  private: double plumeLifetime = 10.5;   // total physical plume age [s]
+  private: double authoredEmitterLifetime = 1.2;  // primary segment SDF lifetime
+  private: double plumeSpread = 0.14;
+  private: double verticalSpreadRatio = 0.45;
+  private: double turbulentDiffusion = 0.22;
+  private: double axialDiffusion = 0.12;  // axial puff/cloud spread [m/s^0.75]
+  private: double meanderAmplitude = 0.18;
+  private: double meanderPeriod = 0.20;
+  private: double axialDilution = 0.7;
   private: std::string fogLinkName{"fog_link"};
   private: gz::sim::Entity fogLinkEntity = gz::sim::kNullEntity;
   private: bool initialStateRead = false;
   private: gz::math::Pose3d fogLinkAuthoredPose{gz::math::Pose3d::Zero};
-  private: double emitterMinVelocity = 1.0;  // authored calm defaults
-  private: double emitterMaxVelocity = 1.4;
-  private: double emitterScaleRate = 0.0;    // puff growth per second
+  private: double emitterMinVelocity = 0.9;
+  private: double emitterMaxVelocity = 1.25;
+  private: double emitterScaleRate = 0.12;
   private: gz::transport::Node::Publisher emitterCmdPub;
+  private: std::vector<std::unique_ptr<EmitterStage>> stages;
   private: double lastSteerTime = -1.0;
-  private: double lastSteerPublishTime = -1.0;
+  private: gz::math::Pose3d lastSteerModelPose{gz::math::Pose3d::Zero};
+  private: bool hasLastSteerModelPose = false;
+  private: bool poseResyncNeeded = false;
+  private: bool hasPostSimT = false;
+  private: double prevPostSimT = 0.0;
+  private: double lastVolumeUpdateSimT = -1.0;
+  private: bool hasLastVolume = false;
+  private: bool lastPlumeActive = false;
+  private: bool volumeDirty = true;
+  private: gz::math::Pose3d lastVolumeModelPose{gz::math::Pose3d::Zero};
+  private: double lastStageCommandTime = -1.0;
+  // Transient plume growth/dissipation age window [activeMinAge, activeMaxAge].
+  // When emitting turns on, activeMaxAge grows smoothly downwind from 0;
+  // when emitting turns off, activeMinAge advances downwind so the plume
+  // detaches and drifts away instead of popping out in one frame.
+  private: double activeMinAge = 0.0;
+  private: double activeMaxAge = 0.0;
 
   // --- Fire source (fire_link / fire_emitter / fire_light) ---
   // The fire emitter mirrors the fog emitter on/off state; the fire
@@ -276,9 +391,10 @@ class FogLidarEffect : public gz::sim::System,
   private: std::string fireLightName{"fire_light"};
   private: double fireIntensity = 3.0;
   private: double fireFlicker = 0.35;
-  private: bool fireDirty = true;
+  private: bool fireDirty = false;
   private: bool lastFireEmitting = false;
   private: double lastFirePublishTime = -1.0;
+  private: double lastFireEmitKeepaliveTime = -1.0;
   private: std::string worldName;
   private: bool entitiesResolved = false;
   private: std::string fogEmitterName{"emitter"};

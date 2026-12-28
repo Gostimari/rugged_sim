@@ -52,7 +52,11 @@ bool LivoxDepthSampler::LoadScanPattern(const std::string &_csv_file,
     const double pitch = data[i][2] * deg_to_rad - kPi / 2.0;
     const double azimuth = data[i][1] * deg_to_rad;
     const double elevation = -pitch;
+    const double cos_elevation = std::cos(elevation);
     scan_points_.push_back({azimuth, elevation,
+      cos_elevation * std::cos(azimuth),
+      cos_elevation * std::sin(azimuth),
+      std::sin(elevation),
       static_cast<uint8_t>(i % static_cast<size_t>(_line_count))});
     scan_angle_min_ = std::min(scan_angle_min_, azimuth);
     scan_angle_max_ = std::max(scan_angle_max_, azimuth);
@@ -211,12 +215,18 @@ std::vector<LivoxRayResult> LivoxDepthSampler::SampleDepthImage(
     // collapse onto the same pixel direction and the fine structure of
     // the measured HAP pattern would be destroyed. The depth image is
     // only used to look up the range.
-    const double cos_elevation = std::cos(scan.elevation);
-
     LivoxRayResult result;
-    result.point.Set(range * cos_elevation * std::cos(azimuth),
-                     range * cos_elevation * std::sin(azimuth),
-                     range * std::sin(scan.elevation));
+    if (azimuth == scan.azimuth)
+    {
+      result.point.Set(range * scan.ux, range * scan.uy, range * scan.uz);
+    }
+    else
+    {
+      const double cos_elevation = std::cos(scan.elevation);
+      result.point.Set(range * cos_elevation * std::cos(azimuth),
+                       range * cos_elevation * std::sin(azimuth),
+                       range * std::sin(scan.elevation));
+    }
     result.intensity = hit ? 100.0 : 0.0;
     result.offset_time = static_cast<uint32_t>(std::min(
       point_period_ns_ * static_cast<double>(offset),

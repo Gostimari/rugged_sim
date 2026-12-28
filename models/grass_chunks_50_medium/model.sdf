@@ -1,0 +1,71 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+    <model name="grass_chunks_50_medium">
+        <static>true</static>
+        <link name="link">
+            <visual name="chunk_0_0">
+                <pose>-15.721123 -15.226994 2.897890 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_0_0.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_0_1">
+                <pose>-16.058300 -0.628349 2.317960 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_0_1.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_0_2">
+                <pose>-15.712291 16.161287 4.075340 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_0_2.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_1_0">
+                <pose>0.028850 -15.147913 3.158627 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_1_0.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_1_1">
+                <pose>1.342343 0.047903 2.991624 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_1_1.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_1_2">
+                <pose>-0.105084 13.837174 3.004861 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_1_2.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_2_0">
+                <pose>17.162858 -15.442290 2.489947 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_2_0.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_2_1">
+                <pose>16.673508 0.963259 3.825802 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_2_1.glb</uri></mesh>
+                </geometry>
+            </visual>
+            <visual name="chunk_2_2">
+                <pose>15.399003 15.952240 3.784010 0 0 0</pose>
+                <cast_shadows>false</cast_shadows>
+                <geometry>
+                    <mesh><uri>mesh/chunk_2_2.glb</uri></mesh>
+                </geometry>
+            </visual>
+        </link>
+    </model>
+</sdf>

@@ -88,7 +88,7 @@
   <xacro:property name="bk_anim_center_z" value="0.0957"/>
   <!-- Plate pitch = loop length / count: 1.726 m / 26 = 66 mm, close to
        the moulded grouser spacing. -->
-  <xacro:property name="bk_plate_count" value="26"/>
+  <xacro:property name="bk_plate_count" value="12"/>
   <!-- Grouser path offset from the band: the band mesh's outer face IS the
        polygon above, so 0 puts the bar centres exactly on it (half
        embedded, half proud, no gap). -->
@@ -313,6 +313,7 @@
        to ROS /joint_states by gazebo.launch.py. -->
   <gazebo>
     <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <update_rate>30</update_rate>
       <joint_name>track_left_wheel_joint</joint_name>
       <joint_name>track_right_wheel_joint</joint_name>
       <xacro:bk_joint_names prefix="track_anim_left" n="${bk_plate_count}"/>

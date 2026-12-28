@@ -150,6 +150,26 @@ void LivoxLidarSystem::InitializeROS()
   {
     pointcloud_pub_ =
       ros_node_->create_publisher<sensor_msgs::msg::PointCloud2>(ros_topic_, 5);
+    const bool livox_fields =
+      publish_pointcloud_type_ ==
+        PointCloudType::SENSOR_MSG_POINT_CLOUD2_LIVOXPOINTXYZRTLT;
+    sensor_msgs::msg::PointCloud2 proto;
+    AddField(proto, "x", 0, sensor_msgs::msg::PointField::FLOAT32);
+    AddField(proto, "y", 4, sensor_msgs::msg::PointField::FLOAT32);
+    AddField(proto, "z", 8, sensor_msgs::msg::PointField::FLOAT32);
+    if (livox_fields)
+    {
+      AddField(proto, "intensity", 12, sensor_msgs::msg::PointField::FLOAT32);
+      AddField(proto, "tag", 16, sensor_msgs::msg::PointField::UINT8);
+      AddField(proto, "line", 17, sensor_msgs::msg::PointField::UINT8);
+      AddField(proto, "timestamp", 20, sensor_msgs::msg::PointField::FLOAT64);
+      cached_point_step_ = 28;
+    }
+    else
+    {
+      cached_point_step_ = 12;
+    }
+    cached_fields_ = std::move(proto.fields);
   }
 }
 
@@ -254,22 +274,8 @@ void LivoxLidarSystem::PublishPointCloud2(
   cloud.width = static_cast<uint32_t>(_results.size());
   cloud.is_bigendian = false;
   cloud.is_dense = true;
-
-  AddField(cloud, "x", 0, sensor_msgs::msg::PointField::FLOAT32);
-  AddField(cloud, "y", 4, sensor_msgs::msg::PointField::FLOAT32);
-  AddField(cloud, "z", 8, sensor_msgs::msg::PointField::FLOAT32);
-  if (_livox_fields)
-  {
-    AddField(cloud, "intensity", 12, sensor_msgs::msg::PointField::FLOAT32);
-    AddField(cloud, "tag", 16, sensor_msgs::msg::PointField::UINT8);
-    AddField(cloud, "line", 17, sensor_msgs::msg::PointField::UINT8);
-    AddField(cloud, "timestamp", 20, sensor_msgs::msg::PointField::FLOAT64);
-    cloud.point_step = 28;
-  }
-  else
-  {
-    cloud.point_step = 12;
-  }
+  cloud.fields = cached_fields_;
+  cloud.point_step = cached_point_step_;
   cloud.row_step = cloud.point_step * cloud.width;
   cloud.data.resize(cloud.row_step);
 
