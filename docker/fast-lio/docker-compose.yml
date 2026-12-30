@@ -1,0 +1,33 @@
+services:
+  rugged-jazzy-fast-lio:
+    build:
+      context: .
+      dockerfile: rugged-jazzy-fast-lio.Dockerfile
+    image: rugged-jazzy-fast-lio:latest
+    container_name: rugged-jazzy-fast-lio
+    hostname: rugged-jazzy-fast-lio
+    stdin_open: true
+    tty: true
+    network_mode: host
+    privileged: false
+    runtime: nvidia
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - XAUTHORITY=${XAUTHORITY:-/tmp/.docker.xauth}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+    volumes:
+      - ../../../rugged_sim:/root/ros2_ws/src/rugged_sim:rw
+      - ../../../../bags:/root/bags:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /tmp/.docker.xauth:/tmp/.docker.xauth:rw
+    command: >
+      bash -c "source /opt/ros/jazzy/setup.bash &&
+      source /root/ros2_ws/install/setup.bash &&
+      bash"
+
+    #&&
+    #ros2 launch fast_lio mapping.launch.py config_file:=hesai_qt128.yaml"
