@@ -28,4 +28,4 @@ services:
       cd /root/ros2_ws && colcon build &&
       source /root/ros2_ws/install/setup.bash &&
       { rviz2 -d /root/ros2_ws/src/rugged_sim/docker/shared_folder/rugged_sim.rviz & } &&
-      ros2 launch rugged_sim gazebo.launch.py robot:=bunker fog_enabled:=true fog_intensity:=400 fog_size:=2.0"
+      ros2 launch rugged_sim gazebo.launch.py robot:=bunker fog_enabled:=true"

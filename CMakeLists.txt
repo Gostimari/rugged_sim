@@ -193,6 +193,7 @@ target_include_directories(fog-lidar-effect-system PRIVATE include)
 target_link_libraries(fog-lidar-effect-system
   PRIVATE
     rclcpp::rclcpp
+    ament_index_cpp::ament_index_cpp
     ${GZ_SIM_TARGET}
     ${GZ_MATH_TARGET}
     ${GZ_MSGS_TARGET}

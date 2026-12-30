@@ -50,6 +50,19 @@ struct FogVolume
   // dimming of the returns that penetrate smoke (its intensity metric is
   // a reflectivity estimate with AGC, not a photon count).
   bool attenuateSurfaceIntensity = false;
+  // Dual-return lidar mode (e.g., Hesai QT128): when a ray scatters off smoke
+  // it may also report the penetrating background surface as a second return
+  // when total optical depth stays below 1 / secondReturnTauScale.
+  bool dualReturn = false;
+  double secondReturnTauScale = 2.2;
+  // Realistic range-dependent smoke intensity calibrated to real QT128 bag.
+  bool realisticSmokeIntensity = false;
+  // Minimum scatter range [m] to start marching (prevents min-range shell).
+  double minScatterRange = 0.0;
+  // Spatially coherent 3D billow marching (replaces uncorrelated per-ray
+  // inverse-CDF noise with coherent smoke billows matching real bag |dr|).
+  bool coherentSmoke = false;
+  double coherentTauThreshold = 0.22;
 
   // --- Turbulence: patchy, wind-advected density ---
   // Real smoke is not a uniform box: it has dense patches and thin gaps
@@ -137,6 +150,10 @@ struct RayResult
   double range = 0.0;           // range along the ray (kFog: scatter distance)
   double intensityScale = 1.0;  // kSurface: attenuation factor
   double intensity = 0.0;       // kFog: absolute fog return intensity
+  bool hasSecondReturn = false; // dual-return: penetrating surface behind fog
+  double secondRange = 0.0;
+  double opticalDepth = 0.0;
+  double hitLocalSig = 0.0;     // local extinction sigma*m at smoke hit point
 };
 
 // Beer-Lambert fog interaction model for a single lidar ray, in a
@@ -214,6 +231,7 @@ class FogModel
   // tileable 3D value-noise grid, advected by volume.noiseOffset.
   // Returns exactly 1 when turbulence is 0 (legacy uniform behavior).
   public: double NoiseMultiplier(const gz::math::Vector3d &_localPos) const;
+  public: double CoherentNoise3D(const gz::math::Vector3d &_localPos) const;
 
   // origin/dir in world frame, dir normalized, range = geometry hit
   // distance along the ray (use +infinity for beams that miss all

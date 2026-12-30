@@ -20,8 +20,8 @@
        mount joint pose stays the same as for the QT64. -->
   <xacro:property name="hesai_qt128_base_z" value="0.0504"/>
   <xacro:property name="hesai_qt128_lasers" value="128"/>
-  <xacro:property name="hesai_qt128_vfov" value="0.918047"/>   <!-- 52.6 deg -->
-  <xacro:property name="hesai_qt128_noise" value="0.008"/>
+  <xacro:property name="hesai_qt128_vfov" value="0.918514"/>   <!-- 52.627 deg (real bag) -->
+  <xacro:property name="hesai_qt128_noise" value="0.011"/>     <!-- 10.8 mm static p50 in bag -->
   <xacro:property name="hesai_qt128_mass" value="0.70"/>
   <xacro:property name="hesai_qt128_radius" value="0.0435"/>   <!-- 87 mm -->
   <xacro:property name="hesai_qt128_height" value="0.0839"/>   <!-- 83.9 mm -->
@@ -39,8 +39,8 @@
        entirely on flat ground. Min set to 0.1 m, max to 60 m to match
        the real sensor; horizontal resolution kept at 450 columns
        (0.8 deg) for render performance. -->
-  <xacro:property name="hesai_qt128_min_range" value="0.1"/>
-  <xacro:property name="hesai_qt128_max_range" value="60.0"/>
+  <xacro:property name="hesai_qt128_min_range" value="0.13"/>
+  <xacro:property name="hesai_qt128_max_range" value="61.0"/>
 
   <!--
     The sensor: fixed joint + link (housing mesh, inertia, collision) +
@@ -120,12 +120,13 @@
           <range>
             <min>${hesai_qt128_min_range}</min>
             <max>${hesai_qt128_max_range}</max>
-            <resolution>0.01</resolution>
+            <resolution>0.004</resolution>
           </range>
           <noise>
-            <type>gaussian</type>
+            <type>gaussian_quantized</type>
             <mean>0.0</mean>
             <stddev>${hesai_qt128_noise}</stddev>
+            <precision>0.004</precision>
           </noise>
         </lidar>
         <always_on>1</always_on>

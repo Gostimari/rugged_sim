@@ -74,6 +74,6 @@ RUN echo "export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp" >> ~/.bashrc
 
 # Clean-up
 WORKDIR /root
-#RUN apt upgrade -y
+RUN apt update && apt upgrade -y
 
 CMD ["bash"]

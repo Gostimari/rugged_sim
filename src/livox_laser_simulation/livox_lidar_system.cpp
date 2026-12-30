@@ -233,7 +233,9 @@ void LivoxLidarSystem::OnGpuScan(const gz::msgs::LaserScan &_scan)
   }
 
   const auto results = depth_sampler_->SampleDepthImage(
-    _scan.ranges().data(), width, height, start_index, sample_step_);
+    _scan.ranges().data(), width, height, start_index, sample_step_,
+    _scan.intensities_size() > 0 ? _scan.intensities().data() : nullptr,
+    static_cast<size_t>(_scan.intensities_size()));
   if (results.empty())
     return;
 

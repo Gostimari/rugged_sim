@@ -52,14 +52,14 @@
       <gz_frame_id>imu</gz_frame_id>
       <imu>
         <angular_velocity>
-          <x><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></x>
-          <y><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></y>
-          <z><noise type="gaussian"><mean>0.0</mean><stddev>2e-3</stddev></noise></z>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.00210</stddev><bias_mean>0.00167</bias_mean><bias_stddev>0.00010</bias_stddev><dynamic_bias_stddev>0.00006</dynamic_bias_stddev><dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.00235</stddev><bias_mean>0.00100</bias_mean><bias_stddev>0.00010</bias_stddev><dynamic_bias_stddev>0.00006</dynamic_bias_stddev><dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.00167</stddev><bias_mean>0.00068</bias_mean><bias_stddev>0.00010</bias_stddev><dynamic_bias_stddev>0.00006</dynamic_bias_stddev><dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time></noise></z>
         </angular_velocity>
         <linear_acceleration>
-          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.03</stddev></noise></x>
-          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.03</stddev></noise></y>
-          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.03</stddev></noise></z>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0282</stddev><dynamic_bias_stddev>0.0015</dynamic_bias_stddev><dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0381</stddev><dynamic_bias_stddev>0.0015</dynamic_bias_stddev><dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0233</stddev><dynamic_bias_stddev>0.0015</dynamic_bias_stddev><dynamic_bias_correlation_time>300.0</dynamic_bias_correlation_time></noise></z>
         </linear_acceleration>
       </imu>
     </sensor>
@@ -70,9 +70,9 @@
       <topic>/mag</topic>
       <gz_frame_id>imu</gz_frame_id>
       <magnetometer>
-        <x><noise type="gaussian"><mean>0.0</mean><stddev>0.015</stddev></noise></x>
-        <y><noise type="gaussian"><mean>0.0</mean><stddev>0.015</stddev></noise></y>
-        <z><noise type="gaussian"><mean>0.0</mean><stddev>0.015</stddev></noise></z>
+        <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0142</stddev></noise></x>
+        <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0098</stddev></noise></y>
+        <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0192</stddev></noise></z>
       </magnetometer>
     </sensor>
   </gazebo>

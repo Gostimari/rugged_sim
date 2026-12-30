@@ -84,6 +84,36 @@ struct StreamConfig
   double lastProcStamp = 0.0;
   bool hasLastProc = false;
 
+  // Optional non-uniform ring pattern CSV resampler (e.g., Hesai QT128
+  // 128-ring 86,400-ray dual-return layout from real bag).
+  struct PatternRing
+  {
+    uint16_t ring = 0;
+    double elRad = 0.0;
+    uint32_t azSamples = 450;
+  };
+  struct PatternRay
+  {
+    uint16_t ring = 0;
+    uint32_t srcRow = 0;
+    uint32_t srcCol = 0;
+    uint32_t srcCol1 = 0;
+    float colFrac = 0.0f;
+    float ux = 0.0f, uy = 0.0f, uz = 0.0f;
+    double dtOffset = 0.0;
+  };
+  std::string scanPatternCsv;
+  std::vector<PatternRing> patternRings;
+  std::vector<PatternRay> patternRays;
+  uint32_t patternSrcWidth = 0;
+  uint32_t patternSrcHeight = 0;
+  bool dualReturn = false;
+  double secondReturnTauScale = 2.2;
+  bool realisticIntensity = false;
+  double rangeQuantization = 0.0;
+  double minRange = 0.13;
+  double scanPeriod = 0.1;
+
   // Worker-thread dispatch. gz transport invokes ALL subscription
   // callbacks of the process serially on a single reception thread
   // (NodeShared is a singleton), so the subscription callbacks only
@@ -294,6 +324,8 @@ class FogLidarEffect : public gz::sim::System,
   // drift and change shape over time).
   private: double turbulence = 0.8;       // 0 = legacy uniform density
   private: double noiseScale = 3.0;       // billow feature size [m]
+  private: bool coherentSmoke = false;
+  private: double coherentTauThreshold = 0.22;
   private: gz::math::Vector3d windWorld{0.0, 0.6, 0.0};  // world m/s
 
   // Emitter parameters (initial values from the model SDF, updated live

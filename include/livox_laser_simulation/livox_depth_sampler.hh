@@ -43,7 +43,8 @@ public:
 
   std::vector<LivoxRayResult> SampleDepthImage(
     const double *_ranges, unsigned int _width, unsigned int _height,
-    size_t _start_index, size_t _num_samples);
+    size_t _start_index, size_t _num_samples,
+    const double *_intensities = nullptr, size_t _intensity_count = 0);
 
   size_t PointCount() const { return scan_points_.size(); }
 

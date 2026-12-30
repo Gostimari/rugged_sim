@@ -10,11 +10,15 @@
 #include <gz/sim/Util.hh>
 #include <gz/plugin/Register.hh>
 
+#include <ament_index_cpp/get_package_share_directory.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <chrono>
 #include <cstring>
+#include <fstream>
 #include <limits>
+#include <sstream>
 #include <thread>
 
 namespace fog_effect
@@ -48,6 +52,81 @@ constexpr unsigned int kEmitterScaleRateField = 1u << 4;
 constexpr unsigned int kAllEmitterFields = kEmitterRateField |
     kEmitterSizeField | kEmitterParticleSizeField | kEmitterLifetimeField |
     kEmitterScaleRateField;
+
+// Shared calibrated lidar reflectivity model (ground Lambertian bullseye +
+// tree range-gain curve + through-smoke AGC shift), reused by Hesai QT128
+// and Livox HAP scan/cloud streams.
+float ComputeSurfaceIntensity(double _uz,
+                              const gz::math::Vector3d &_sensorPos,
+                              const gz::math::Vector3d &_dirWorld,
+                              double _r, double _physTau,
+                              std::mt19937 &_rng)
+{
+  const double pz = _uz * _r;
+  const double wx = _sensorPos.X() + _dirWorld.X() * _r;
+  const double wy = _sensorPos.Y() + _dirWorld.Y() * _r;
+  const double wz = _sensorPos.Z() + _dirWorld.Z() * _r;
+  const double spatial =
+      0.55 * std::sin(wx * 0.73 + wy * 0.41) * std::cos(wy * 0.67 - wz * 0.53) +
+      0.45 * std::sin(wx * 1.91 - wz * 1.37 + 1.2) * std::cos(wy * 1.63 + wx * 0.89);
+
+  const double sinAbsEl = std::min(1.0, std::max(0.0, std::abs(_uz)));
+  const double downEl = std::min(1.0, std::max(0.0, -_uz));
+  const double groundI = 22.0 + 38.0 * std::sqrt(downEl) + 14.0 * spatial;
+
+  const double logR = std::log(std::max(0.5, _r));
+  const double dLog = (logR - 2.35) / 1.05;
+  const double gainCurve = std::exp(-0.5 * dLog * dLog);
+  const double treeMean = 44.0 + 42.0 * gainCurve + 18.0 * sinAbsEl * sinAbsEl;
+  const double highlight = (gainCurve > 0.35 && spatial > 0.38)
+      ? (spatial - 0.38) * 65.0 * gainCurve
+      : 0.0;
+  const double treeI = treeMean + 28.0 * spatial + highlight;
+
+  const double vertFrac = std::min(1.0, std::max(0.0, (pz + 0.35) / 0.55));
+  double baseI = groundI * (1.0 - vertFrac) + treeI * vertFrac;
+
+  if (_physTau > 0.55 && _r > 2.0)
+  {
+    const double farW = std::min(1.0, std::max(0.0, (_r - 2.0) / 2.0));
+    const double farSmooth = farW * farW * (3.0 - 2.0 * farW);
+    const double tauExcess = _physTau - 0.55;
+    const double tauBlend = (1.0 - std::exp(-tauExcess * 1.6)) * farSmooth;
+    const double smokeBgI = 114.0 + 14.0 * spatial + 12.0 * sinAbsEl * sinAbsEl;
+    baseI = baseI * (1.0 - tauBlend) + smokeBgI * tauBlend;
+  }
+
+  std::normal_distribution<double> noise(0.0, 3.8);
+  const double maxI = (_physTau > 0.55) ? 166.0 : 150.0;
+  return static_cast<float>(std::min(maxI, std::max(4.0, baseI + noise(_rng))));
+}
+
+// Shared U-shaped range-compensated smoke reflectivity model verified against
+// the real smoke bag across 0.13..15 m (green/cyan/blue when far, orange/yellow
+// when approaching/close, orange-yellow-green core when covered).
+float ComputeSmokeIntensity(double _uz,
+                            const gz::math::Vector3d &_sensorPos,
+                            const gz::math::Vector3d &_dirWorld,
+                            double _r, double _hitLocalSig,
+                            std::mt19937 &_rng)
+{
+  const double wx = _sensorPos.X() + _dirWorld.X() * _r;
+  const double wy = _sensorPos.Y() + _dirWorld.Y() * _r;
+  const double wz = _sensorPos.Z() + _dirWorld.Z() * _r;
+  const double swirl =
+      0.60 * std::sin(wx * 2.3 + wy * 1.7 + wz * 1.9) * std::cos(wy * 2.1 - wx * 1.4 + wz * 1.3) +
+      0.40 * std::sin(wx * 4.7 - wz * 3.9 + 0.8) * std::cos(wy * 4.1 + wx * 2.7 - 0.5);
+  const double sinAbsEl = std::min(1.0, std::max(0.0, std::abs(_uz)));
+  const double elGain = 0.82 + 0.80 * sinAbsEl * sinAbsEl;
+  const double nearTerm = 9.0 / (0.14 + 0.85 * _r);
+  const double farGain = 88.0 * (1.0 - std::exp(-std::max(0.0, _r - 1.1) / 5.5));
+  const double baseRangeI = 10.0 + nearTerm + farGain;
+  const double sigFactor = 0.80 + 0.18 * std::min(2.4, _hitLocalSig);
+  const double swirlFactor = 1.0 + 0.30 * swirl;
+  const double meanI = baseRangeI * elGain * sigFactor * swirlFactor;
+  std::normal_distribution<double> intNoise(0.0, 2.8);
+  return static_cast<float>(std::min(125.0, std::max(3.0, meanI + intNoise(_rng))));
+}
 }  // namespace
 
 //////////////////////////////////////////////////
@@ -84,6 +163,10 @@ void FogLidarEffect::Configure(
       _sdf->Get<double>("turbulence", this->turbulence).first;
   this->noiseScale =
       _sdf->Get<double>("noise_scale", this->noiseScale).first;
+  this->coherentSmoke =
+      _sdf->Get<bool>("coherent_smoke", this->coherentSmoke).first;
+  this->coherentTauThreshold =
+      _sdf->Get<double>("coherent_tau_threshold", this->coherentTauThreshold).first;
   this->windWorld =
       _sdf->Get<gz::math::Vector3d>("wind", this->windWorld).first;
 
@@ -129,6 +212,67 @@ void FogLidarEffect::Configure(
           elem->Get<bool>("demand_driven", false).first;
       cfgPtr->demandRosTopic =
           elem->Get<std::string>("demand_ros_topic", "").first;
+      cfgPtr->scanPatternCsv =
+          elem->Get<std::string>("scan_pattern_csv", "").first;
+      cfgPtr->dualReturn =
+          elem->Get<bool>("dual_return", false).first;
+      cfgPtr->secondReturnTauScale =
+          elem->Get<double>("second_return_tau_scale", 2.2).first;
+      cfgPtr->realisticIntensity =
+          elem->Get<bool>("realistic_intensity", false).first;
+      cfgPtr->rangeQuantization =
+          elem->Get<double>("range_quantization", 0.0).first;
+      cfgPtr->minRange =
+          elem->Get<double>("min_range", 0.13).first;
+      cfgPtr->scanPeriod =
+          elem->Get<double>("scan_period", 0.1).first;
+      if (!cfgPtr->scanPatternCsv.empty())
+      {
+        std::string csvPath = cfgPtr->scanPatternCsv;
+        if (!gz::common::isFile(csvPath))
+        {
+          try
+          {
+            const std::string shareDir =
+                ament_index_cpp::get_package_share_directory("rugged_sim");
+            const std::string pkgPath = gz::common::joinPaths(shareDir, csvPath);
+            if (gz::common::isFile(pkgPath))
+              csvPath = pkgPath;
+          }
+          catch (const std::exception &)
+          {
+          }
+        }
+        std::ifstream ifs(csvPath);
+        if (ifs.is_open())
+        {
+          std::string line;
+          while (std::getline(ifs, line))
+          {
+            if (line.empty() || line[0] == '#' || line.find("ring") != std::string::npos)
+              continue;
+            std::stringstream ss(line);
+            std::string tok;
+            StreamConfig::PatternRing pr;
+            double elDeg = 0.0;
+            if (!std::getline(ss, tok, ',')) continue;
+            pr.ring = static_cast<uint16_t>(std::stoi(tok));
+            if (!std::getline(ss, tok, ',')) continue;
+            elDeg = std::stod(tok);
+            pr.elRad = elDeg * (GZ_PI / 180.0);
+            if (!std::getline(ss, tok, ',')) continue;
+            pr.azSamples = static_cast<uint32_t>(std::stoul(tok));
+            cfgPtr->patternRings.push_back(pr);
+          }
+          gzmsg << "[FogLidarEffect] loaded " << cfgPtr->patternRings.size()
+                << " scan pattern rings from [" << csvPath << "]\n";
+        }
+        else
+        {
+          gzerr << "[FogLidarEffect] failed to open scan_pattern_csv ["
+                << csvPath << "]\n";
+        }
+      }
       if (cfgPtr->input.empty() || cfgPtr->output.empty())
       {
         gzerr << "[FogLidarEffect] stream missing <input> or <output>, "
@@ -1385,11 +1529,13 @@ void FogLidarEffect::PostUpdate(
         gz::math::Vector3d(0.0, 0.0, this->buoyancyResidual + 0.35 * this->buoyancySpeed);
     volume.turbulence = this->turbulence;
     volume.noiseScale = this->noiseScale;
+    volume.coherentSmoke = this->coherentSmoke;
+    volume.coherentTauThreshold = this->coherentTauThreshold;
     const gz::math::Vector3d windLocal = invRotChord * totalWind;
     volume.noiseOffset =
         windLocal * (simT / std::max(1e-6, this->noiseScale));
     volume.densityMod =
-        1.0 + 0.12 * std::sin(0.9 * simT) + 0.06 * std::sin(2.3 * simT + 1.7);
+        1.0 + 0.22 * std::sin(0.65 * simT) + 0.12 * std::sin(1.55 * simT + 1.7);
 
     this->fog.SetVolume(volume);
     this->fog.SetActive(true);
@@ -1702,16 +1848,22 @@ void FogLidarEffect::ProcessScan(const gz::msgs::LaserScan &_msg,
     }
   }
 
-  // Pass-through when the fog is off or the sensor pose is unknown.
-  if (!active || !havePose)
+  const bool applyFog = active && havePose;
+  // Pass-through when fog is off and realistic intensity is not requested.
+  if (!applyFog && !_cfg.realisticIntensity)
   {
     _cfg.pub.Publish(_msg);
     return;
   }
 
   FogModel model;
-  model.SetVolume(vol);
-  model.SetActive(true);
+  if (applyFog)
+  {
+    vol.realisticSmokeIntensity = _cfg.realisticIntensity;
+    vol.minScatterRange = _cfg.minRange;
+    model.SetVolume(vol);
+    model.SetActive(true);
+  }
   // Local RNG, constructed on every call: a function-local static
   // thread_local engine does not get its dynamic initializer run on
   // threads created after this plugin is dlopened (it then outputs 0
@@ -1730,15 +1882,23 @@ void FogLidarEffect::ProcessScan(const gz::msgs::LaserScan &_msg,
 
   gz::msgs::LaserScan out = _msg;
   auto *ranges = out.mutable_ranges();
+  if (_cfg.realisticIntensity && static_cast<size_t>(out.intensities_size()) < pixels)
+  {
+    out.mutable_intensities()->Resize(static_cast<int>(pixels), 0.0);
+  }
   const bool hasIntensity =
-      _msg.intensities_size() >= static_cast<int>(pixels);
+      out.intensities_size() >= static_cast<int>(pixels);
   const double azMin = _msg.angle_min();
   const double azMax = _msg.angle_max();
   const double elMin = _msg.vertical_angle_min();
   const double elMax = _msg.vertical_angle_max();
-  const gz::math::Vector3d origin = sensorPose.Pos();
-  const gz::math::Matrix3d rotMatrix(sensorPose.Rot());
-  const gz::math::Vector3d localOrigin = model.LocalOrigin(origin);
+  const gz::math::Vector3d origin =
+      havePose ? sensorPose.Pos() : gz::math::Vector3d::Zero;
+  const gz::math::Matrix3d rotMatrix =
+      havePose ? gz::math::Matrix3d(sensorPose.Rot())
+               : gz::math::Matrix3d::Identity;
+  const gz::math::Vector3d localOrigin =
+      applyFog ? model.LocalOrigin(origin) : gz::math::Vector3d::Zero;
 
   std::vector<double> cosAz(width);
   std::vector<double> sinAz(width);
@@ -1763,30 +1923,71 @@ void FogLidarEffect::ProcessScan(const gz::msgs::LaserScan &_msg,
       // NaN/negative ranges are unusable; +inf (beam missed all geometry)
       // still gets a chance to scatter off the fog.
       if (std::isnan(range) || range <= 0.0)
+      {
+        if (_cfg.realisticIntensity && hasIntensity)
+          out.set_intensities(static_cast<int>(i), 0.0);
         continue;
+      }
       const bool missed = !std::isfinite(range);
       const gz::math::Vector3d dirSensor(
           cosEl * cosAz[col],
           cosEl * sinAz[col],
           sinEl);
       const gz::math::Vector3d dirWorld = rotMatrix * dirSensor;
+      if (!applyFog)
+      {
+        if (!missed && hasIntensity)
+        {
+          out.set_intensities(static_cast<int>(i),
+              static_cast<double>(ComputeSurfaceIntensity(
+                  sinEl, origin, dirWorld, range, 0.0, rng)));
+        }
+        else if (hasIntensity)
+        {
+          out.set_intensities(static_cast<int>(i), 0.0);
+        }
+        continue;
+      }
       const auto res = model.ApplyRayWithLocalOrigin(localOrigin, dirWorld, range, rng);
       switch (res.type)
       {
         case RayResult::Type::kSurface:
           // A missed beam that did not scatter stays a miss.
-          if (!missed && hasIntensity && res.intensityScale < 1.0)
-            out.set_intensities(static_cast<int>(i),
-                _msg.intensities(static_cast<int>(i)) * res.intensityScale);
+          if (!missed && hasIntensity)
+          {
+            if (_cfg.realisticIntensity)
+            {
+              out.set_intensities(static_cast<int>(i),
+                  static_cast<double>(ComputeSurfaceIntensity(
+                      sinEl, origin, dirWorld, range, res.opticalDepth, rng)));
+            }
+            else if (res.intensityScale < 1.0)
+            {
+              out.set_intensities(static_cast<int>(i),
+                  _msg.intensities(static_cast<int>(i)) * res.intensityScale);
+            }
+          }
+          else if (missed && _cfg.realisticIntensity && hasIntensity)
+          {
+            out.set_intensities(static_cast<int>(i), 0.0);
+          }
           break;
         case RayResult::Type::kFog:
           ranges->Set(static_cast<int>(i), res.range);
-          // Keep the original intensity unless a fixed override is
-          // configured (backscatterIntensity >= 0), so fog returns
-          // blend with the rest of the cloud in intensity coloring.
-          if (hasIntensity && vol.backscatterIntensity >= 0.0)
-            out.set_intensities(static_cast<int>(i),
-                vol.backscatterIntensity);
+          if (hasIntensity)
+          {
+            if (_cfg.realisticIntensity)
+            {
+              out.set_intensities(static_cast<int>(i),
+                  static_cast<double>(ComputeSmokeIntensity(
+                      sinEl, origin, dirWorld, res.range, res.hitLocalSig, rng)));
+            }
+            else if (vol.backscatterIntensity >= 0.0)
+            {
+              out.set_intensities(static_cast<int>(i),
+                  vol.backscatterIntensity);
+            }
+          }
           break;
         case RayResult::Type::kDrop:
           ranges->Set(static_cast<int>(i),
@@ -1861,7 +2062,302 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
       havePose = true;
     }
   }
-  if (!active || !havePose)
+  // Optional non-uniform QT128 pattern resampling path: runs both with and
+  // without fog so clean and fogged frames share the exact real QT128 schema
+  // (point_step=26: x,y,z,intensity,ring(u16),timestamp(f64)) and intensities.
+  if (!_cfg.patternRings.empty() && _cfg.hasFov &&
+      _msg.width() > 1 && _msg.height() > 1)
+  {
+    constexpr int kFloat32 = 6;
+    uint32_t offX = 0, offY = 0, offZ = 0;
+    bool haveX = false, haveY = false, haveZ = false;
+    for (const auto &field : _msg.field())
+    {
+      if (field.name() == "x" && field.datatype() == kFloat32)
+      { offX = field.offset(); haveX = true; }
+      else if (field.name() == "y" && field.datatype() == kFloat32)
+      { offY = field.offset(); haveY = true; }
+      else if (field.name() == "z" && field.datatype() == kFloat32)
+      { offZ = field.offset(); haveZ = true; }
+    }
+    const uint32_t inW = _msg.width();
+    const uint32_t inH = _msg.height();
+    const uint32_t inStep = _msg.point_step();
+    const uint32_t inCount = inW * inH;
+    if (!haveX || !haveY || !haveZ || inStep == 0 ||
+        _msg.data().size() < static_cast<size_t>(inCount) * inStep)
+    {
+      _cfg.pub.Publish(_msg);
+      return;
+    }
+
+    if (_cfg.patternRays.empty() ||
+        _cfg.patternSrcWidth != inW || _cfg.patternSrcHeight != inH)
+    {
+      _cfg.patternRays.clear();
+      const double elSpan = std::max(1e-9, _cfg.elMax - _cfg.elMin);
+      for (const auto &pr : _cfg.patternRings)
+      {
+        const double rowF = (pr.elRad - _cfg.elMin) / elSpan * (inH - 1);
+        const uint32_t srcRow = static_cast<uint32_t>(
+            std::min(static_cast<double>(inH - 1), std::max(0.0, std::round(rowF))));
+        const double cosEl = std::cos(pr.elRad);
+        const double sinEl = std::sin(pr.elRad);
+        for (uint32_t j = 0; j < pr.azSamples; ++j)
+        {
+          const double az = -GZ_PI +
+              (2.0 * GZ_PI * static_cast<double>(j)) / static_cast<double>(pr.azSamples);
+          const double colF = (az - _cfg.azMin) /
+              std::max(1e-9, _cfg.azMax - _cfg.azMin) * (inW - 1);
+          double colWrapped = std::fmod(colF, static_cast<double>(inW));
+          if (colWrapped < 0.0)
+            colWrapped += static_cast<double>(inW);
+          const uint32_t c0 = static_cast<uint32_t>(std::floor(colWrapped)) % inW;
+          const uint32_t c1 = (c0 + 1) % inW;
+          StreamConfig::PatternRay ray;
+          ray.ring = pr.ring;
+          ray.srcRow = srcRow;
+          ray.srcCol = c0;
+          ray.srcCol1 = c1;
+          ray.colFrac = static_cast<float>(colWrapped - std::floor(colWrapped));
+          ray.ux = static_cast<float>(cosEl * std::cos(az));
+          ray.uy = static_cast<float>(cosEl * std::sin(az));
+          ray.uz = static_cast<float>(sinEl);
+          ray.dtOffset = _cfg.scanPeriod *
+              static_cast<double>(j) / static_cast<double>(pr.azSamples);
+          _cfg.patternRays.push_back(ray);
+        }
+      }
+      _cfg.patternSrcWidth = inW;
+      _cfg.patternSrcHeight = inH;
+      gzmsg << "[FogLidarEffect] built " << _cfg.patternRays.size()
+            << " resampled QT128 rays from " << inW << "x" << inH
+            << " input grid\n";
+    }
+
+    double scanStamp = 0.0;
+    if (_msg.header().has_stamp())
+    {
+      scanStamp = static_cast<double>(_msg.header().stamp().sec()) +
+          1e-9 * static_cast<double>(_msg.header().stamp().nsec());
+    }
+    if (_cfg.hasLastProc && _cfg.rateHz > 0.0)
+    {
+      const double dt = scanStamp - _cfg.lastProcStamp;
+      if (dt >= 0.0 && dt < 1.0 / _cfg.rateHz)
+        return;
+    }
+
+    std::vector<double> inRange(inCount, std::numeric_limits<double>::infinity());
+    const char *rawIn = _msg.data().data();
+    for (uint32_t i = 0; i < inCount; ++i)
+    {
+      const char *p = rawIn + static_cast<size_t>(i) * inStep;
+      float x, y, z;
+      std::memcpy(&x, p + offX, sizeof(float));
+      std::memcpy(&y, p + offY, sizeof(float));
+      std::memcpy(&z, p + offZ, sizeof(float));
+      const double r = std::sqrt(
+          static_cast<double>(x) * x + static_cast<double>(y) * y +
+          static_cast<double>(z) * z);
+      if (std::isfinite(r) && r > 0.0)
+        inRange[i] = r;
+    }
+
+    const bool applyFog = active && havePose;
+    FogModel model;
+    gz::math::Vector3d localOrigin;
+    const gz::math::Vector3d sensorPos =
+        havePose ? sensorPose.Pos() : gz::math::Vector3d::Zero;
+    const gz::math::Matrix3d rotMatrix =
+        havePose ? gz::math::Matrix3d(sensorPose.Rot())
+                 : gz::math::Matrix3d::Identity;
+    if (applyFog)
+    {
+      vol.dualReturn = _cfg.dualReturn;
+      vol.secondReturnTauScale = _cfg.secondReturnTauScale;
+      vol.realisticSmokeIntensity = _cfg.realisticIntensity;
+      vol.minScatterRange = _cfg.minRange;
+      model.SetVolume(vol);
+      model.SetActive(true);
+      localOrigin = model.LocalOrigin(sensorPos);
+    }
+
+    constexpr uint32_t kOutStep = 26;
+    gz::msgs::PointCloudPacked out;
+    out.mutable_header()->CopyFrom(_msg.header());
+    auto addField = [&](const char *_name, uint32_t _offset,
+                        gz::msgs::PointCloudPacked_Field_DataType _dt)
+    {
+      auto *f = out.add_field();
+      f->set_name(_name);
+      f->set_offset(_offset);
+      f->set_datatype(_dt);
+      f->set_count(1);
+    };
+    addField("x", 0, gz::msgs::PointCloudPacked_Field_DataType_FLOAT32);
+    addField("y", 4, gz::msgs::PointCloudPacked_Field_DataType_FLOAT32);
+    addField("z", 8, gz::msgs::PointCloudPacked_Field_DataType_FLOAT32);
+    addField("intensity", 12, gz::msgs::PointCloudPacked_Field_DataType_FLOAT32);
+    addField("ring", 16, gz::msgs::PointCloudPacked_Field_DataType_UINT16);
+    addField("timestamp", 18, gz::msgs::PointCloudPacked_Field_DataType_FLOAT64);
+    out.set_point_step(kOutStep);
+    out.set_height(1);
+    out.set_is_bigendian(false);
+    out.set_is_dense(false);
+
+    const double qStep = _cfg.rangeQuantization;
+    const double minR = _cfg.minRange;
+    const auto &rays = _cfg.patternRays;
+    const size_t nRays = rays.size();
+
+    auto processPatternRange = [&](size_t begin, size_t end,
+                                   std::string &outData, uint32_t &outKept,
+                                   std::mt19937 &rng)
+    {
+      outData.reserve((end - begin) * kOutStep);
+      auto surfaceIntensity = [&](const StreamConfig::PatternRay &_ray,
+                                  const gz::math::Vector3d &_dirWorld,
+                                  double _r, double _physTau,
+                                  std::mt19937 &_rng) -> float
+      {
+        return ComputeSurfaceIntensity(
+            static_cast<double>(_ray.uz), sensorPos, _dirWorld, _r, _physTau, _rng);
+      };
+      auto smokeIntensity = [&](const StreamConfig::PatternRay &_ray,
+                                const gz::math::Vector3d &_dirWorld,
+                                double _r, double _hitLocalSig,
+                                std::mt19937 &_rng) -> float
+      {
+        return ComputeSmokeIntensity(
+            static_cast<double>(_ray.uz), sensorPos, _dirWorld, _r, _hitLocalSig, _rng);
+      };
+      auto quantize = [qStep](double _r) -> double
+      {
+        return qStep > 0.0 ? std::round(_r / qStep) * qStep : _r;
+      };
+      auto emitPoint = [&](const StreamConfig::PatternRay &_ray,
+                           double _r, float _intensity)
+      {
+        char buf[kOutStep];
+        const float px = static_cast<float>(_ray.ux * _r);
+        const float py = static_cast<float>(_ray.uy * _r);
+        const float pz = static_cast<float>(_ray.uz * _r);
+        const double pts = scanStamp + _ray.dtOffset;
+        std::memcpy(buf + 0, &px, sizeof(float));
+        std::memcpy(buf + 4, &py, sizeof(float));
+        std::memcpy(buf + 8, &pz, sizeof(float));
+        std::memcpy(buf + 12, &_intensity, sizeof(float));
+        std::memcpy(buf + 16, &_ray.ring, sizeof(uint16_t));
+        std::memcpy(buf + 18, &pts, sizeof(double));
+        outData.append(buf, kOutStep);
+        ++outKept;
+      };
+      for (size_t i = begin; i < end; ++i)
+      {
+        const auto &ray = rays[i];
+        const size_t rowOff = static_cast<size_t>(ray.srcRow) * inW;
+        const double r0 = inRange[rowOff + ray.srcCol];
+        const double r1c = inRange[rowOff + ray.srcCol1];
+        double surfRange;
+        if (std::isfinite(r0) && std::isfinite(r1c) && std::abs(r0 - r1c) < 0.25)
+          surfRange = r0 + (r1c - r0) * ray.colFrac;
+        else
+          surfRange = (ray.colFrac < 0.5f) ? r0 : r1c;
+        const gz::math::Vector3d dirSensor(ray.ux, ray.uy, ray.uz);
+        const gz::math::Vector3d dirWorld =
+            havePose ? (rotMatrix * dirSensor) : dirSensor;
+        if (!applyFog)
+        {
+          if (std::isfinite(surfRange) && surfRange >= minR)
+          {
+            emitPoint(ray, quantize(surfRange),
+                surfaceIntensity(ray, dirWorld, surfRange, 0.0, rng));
+          }
+          continue;
+        }
+        const auto res = model.ApplyRayWithLocalOrigin(
+            localOrigin, dirWorld, surfRange, rng);
+        if (res.type == RayResult::Type::kFog)
+        {
+          const double r1 = quantize(res.range);
+          if (r1 >= minR)
+          {
+            const float i1 = _cfg.realisticIntensity
+                ? smokeIntensity(ray, dirWorld, r1, res.hitLocalSig, rng)
+                : static_cast<float>(res.intensity);
+            emitPoint(ray, r1, i1);
+          }
+          if (res.hasSecondReturn && std::isfinite(res.secondRange) &&
+              res.secondRange >= minR)
+          {
+            emitPoint(ray, quantize(res.secondRange),
+                surfaceIntensity(ray, dirWorld, res.secondRange,
+                    std::max(0.6, res.opticalDepth), rng));
+          }
+        }
+        else if (res.type == RayResult::Type::kSurface &&
+                 std::isfinite(surfRange) && surfRange >= minR)
+        {
+          emitPoint(ray, quantize(surfRange),
+              surfaceIntensity(ray, dirWorld, surfRange, res.opticalDepth, rng));
+        }
+      }
+    };
+
+    std::string data;
+    uint32_t kept = 0;
+    const unsigned int nThreads = std::max(1u, std::min(this->maxThreads,
+        static_cast<unsigned int>((nRays + 16383u) / 16384u)));
+    if (nThreads <= 1 || nRays < 8192)
+    {
+      std::mt19937 rng{std::random_device{}() ^
+          (this->seedCounter.fetch_add(1u) * 2654435761u)};
+      processPatternRange(0, nRays, data, kept, rng);
+    }
+    else
+    {
+      std::vector<std::string> parts(nThreads);
+      std::vector<uint32_t> partKept(nThreads, 0);
+      std::vector<std::thread> workers;
+      const size_t chunk = (nRays + nThreads - 1) / nThreads;
+      for (unsigned int t = 0; t < nThreads; ++t)
+      {
+        const size_t b = t * chunk;
+        const size_t e = std::min(nRays, b + chunk);
+        if (b >= e)
+          break;
+        workers.emplace_back([&, t, b, e]()
+        {
+          std::mt19937 wrng{std::random_device{}() ^
+              (this->seedCounter.fetch_add(1u) * 2654435761u)};
+          processPatternRange(b, e, parts[t], partKept[t], wrng);
+        });
+      }
+      for (auto &w : workers)
+        w.join();
+      size_t total = 0;
+      for (const auto &p : parts)
+        total += p.size();
+      data.reserve(total);
+      for (unsigned int t = 0; t < parts.size(); ++t)
+      {
+        data += parts[t];
+        kept += partKept[t];
+      }
+    }
+    out.set_width(kept);
+    out.set_row_step(kept * kOutStep);
+    out.mutable_data()->swap(data);
+    if (_cfg.rateHz > 0.0)
+      _cfg.lastProcStamp = scanStamp;
+    _cfg.hasLastProc = true;
+    _cfg.pub.Publish(out);
+    return;
+  }
+
+  const bool applyFog = active && havePose;
+  if (!applyFog && !_cfg.realisticIntensity)
   {
     _cfg.pub.Publish(_msg);
     return;
@@ -1884,8 +2380,13 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
   }
 
   FogModel model;
-  model.SetVolume(vol);
-  model.SetActive(true);
+  if (applyFog)
+  {
+    vol.realisticSmokeIntensity = _cfg.realisticIntensity;
+    vol.minScatterRange = _cfg.minRange;
+    model.SetVolume(vol);
+    model.SetActive(true);
+  }
   std::mt19937 rng{std::random_device{}() ^
       (this->seedCounter.fetch_add(1u) * 2654435761u)};
 
@@ -1917,9 +2418,13 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
     return;
   }
 
-  const gz::math::Vector3d origin = sensorPose.Pos();
-  const gz::math::Matrix3d rotMatrix(sensorPose.Rot());
-  const gz::math::Vector3d localOrigin = model.LocalOrigin(origin);
+  const gz::math::Vector3d origin =
+      havePose ? sensorPose.Pos() : gz::math::Vector3d::Zero;
+  const gz::math::Matrix3d rotMatrix =
+      havePose ? gz::math::Matrix3d(sensorPose.Rot())
+               : gz::math::Matrix3d::Identity;
+  const gz::math::Vector3d localOrigin =
+      applyFog ? model.LocalOrigin(origin) : gz::math::Vector3d::Zero;
   // Pinhole intrinsics are constant for the whole cloud. In particular,
   // do not evaluate tan() again for every missed pixel in smoke.
   double camCx = 0.0, camCy = 0.0, camFx = 1.0, camFy = 1.0;
@@ -2012,7 +2517,16 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
       continue;
     }
     const gz::math::Vector3d dirWorld = rotMatrix * dirSensor;
-    const auto res = model.ApplyRayWithLocalOrigin(localOrigin, dirWorld, surfRange, rng);
+    RayResult res;
+    if (applyFog)
+    {
+      res = model.ApplyRayWithLocalOrigin(localOrigin, dirWorld, surfRange, rng);
+    }
+    else
+    {
+      res.type = RayResult::Type::kSurface;
+      res.range = surfRange;
+    }
     if (res.type == RayResult::Type::kDrop)
       continue;  // compacted out of the output cloud
     if (res.type == RayResult::Type::kSurface && !valid)
@@ -2025,6 +2539,19 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
 
     char buffer[1024];
     std::memcpy(buffer, point, step);
+    auto writeIntensityVal = [&](float _val)
+    {
+      if (intensityType == kFloat32)
+      {
+        std::memcpy(buffer + offIntensity, &_val, sizeof(float));
+      }
+      else if (intensityType == kUint8)
+      {
+        const uint8_t u = static_cast<uint8_t>(
+            std::min(255.0f, std::max(0.0f, _val)));
+        std::memcpy(buffer + offIntensity, &u, sizeof(uint8_t));
+      }
+    };
     if (res.type == RayResult::Type::kFog)
     {
       const float fx = static_cast<float>(dirSensor.X() * res.range);
@@ -2033,26 +2560,14 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
       std::memcpy(buffer + offX, &fx, sizeof(float));
       std::memcpy(buffer + offY, &fy, sizeof(float));
       std::memcpy(buffer + offZ, &fz, sizeof(float));
-      // Intensity: by default (backscatterIntensity < 0) fog returns
-      // KEEP the original point's intensity, so they blend with the
-      // rest of the cloud in intensity-colored visualizations (the real
-      // QT128 bag shows smoke returns at intensity comparable to
-      // surfaces). A >= 0 value overrides with a fixed intensity.
-      // Missed beams have no meaningful original intensity: force 0
-      // when it is not finite so the point stays renderable.
-      if (vol.backscatterIntensity >= 0.0)
+      if (_cfg.realisticIntensity && intensityType >= 0)
       {
-        if (intensityType == kFloat32)
-        {
-          const float intensity = static_cast<float>(vol.backscatterIntensity);
-          std::memcpy(buffer + offIntensity, &intensity, sizeof(float));
-        }
-        else if (intensityType == kUint8)
-        {
-          const uint8_t intensity = static_cast<uint8_t>(
-              std::min(255.0, std::max(0.0, vol.backscatterIntensity)));
-          std::memcpy(buffer + offIntensity, &intensity, sizeof(uint8_t));
-        }
+        writeIntensityVal(ComputeSmokeIntensity(
+            dirSensor.Z(), origin, dirWorld, res.range, res.hitLocalSig, rng));
+      }
+      else if (vol.backscatterIntensity >= 0.0)
+      {
+        writeIntensityVal(static_cast<float>(vol.backscatterIntensity));
       }
       else if (!valid && intensityType == kFloat32)
       {
@@ -2065,21 +2580,29 @@ void FogLidarEffect::ProcessCloud(const gz::msgs::PointCloudPacked &_msg,
         }
       }
     }
-    else if (intensityType >= 0 && res.intensityScale < 1.0)
+    else if (intensityType >= 0)
     {
-      if (intensityType == kFloat32)
+      if (_cfg.realisticIntensity)
       {
-        float intensity;
-        std::memcpy(&intensity, point + offIntensity, sizeof(float));
-        intensity = static_cast<float>(intensity * res.intensityScale);
-        std::memcpy(buffer + offIntensity, &intensity, sizeof(float));
+        writeIntensityVal(ComputeSurfaceIntensity(
+            dirSensor.Z(), origin, dirWorld, surfRange, res.opticalDepth, rng));
       }
-      else
+      else if (res.intensityScale < 1.0)
       {
-        uint8_t intensity;
-        std::memcpy(&intensity, point + offIntensity, sizeof(uint8_t));
-        intensity = static_cast<uint8_t>(intensity * res.intensityScale);
-        std::memcpy(buffer + offIntensity, &intensity, sizeof(uint8_t));
+        if (intensityType == kFloat32)
+        {
+          float intensity;
+          std::memcpy(&intensity, point + offIntensity, sizeof(float));
+          intensity = static_cast<float>(intensity * res.intensityScale);
+          std::memcpy(buffer + offIntensity, &intensity, sizeof(float));
+        }
+        else
+        {
+          uint8_t intensity;
+          std::memcpy(&intensity, point + offIntensity, sizeof(uint8_t));
+          intensity = static_cast<uint8_t>(intensity * res.intensityScale);
+          std::memcpy(buffer + offIntensity, &intensity, sizeof(uint8_t));
+        }
       }
     }
     outData.append(buffer, step);

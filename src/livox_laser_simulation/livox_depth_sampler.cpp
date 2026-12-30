@@ -112,7 +112,8 @@ bool LivoxDepthSampler::ScanPatternFitsDepthImage() const
 
 std::vector<LivoxRayResult> LivoxDepthSampler::SampleDepthImage(
   const double *_ranges, unsigned int _width, unsigned int _height,
-  size_t _start_index, size_t _num_samples)
+  size_t _start_index, size_t _num_samples,
+  const double *_intensities, size_t _intensity_count)
 {
   std::vector<LivoxRayResult> results;
   if (!_ranges || _width < 2 || _height < 2 || !depth_image_configured_ ||
@@ -120,6 +121,9 @@ std::vector<LivoxRayResult> LivoxDepthSampler::SampleDepthImage(
   {
     return results;
   }
+  const bool have_intensities =
+    _intensities != nullptr &&
+    _intensity_count >= static_cast<size_t>(_width) * _height;
 
   results.reserve((_num_samples + downsample_ - 1) / downsample_);
   std::array<size_t, 256> line_sample_counts{};
@@ -191,14 +195,52 @@ std::vector<LivoxRayResult> LivoxDepthSampler::SampleDepthImage(
 
     double range = 0.0;
     double weight_sum = 0.0;
+    double best_weight = -1.0;
+    double best_corner_range = 0.0;
+    int best_corner_idx = -1;
+    double corner_ranges[4] = {0.0, 0.0, 0.0, 0.0};
+    bool corner_valid[4] = {false, false, false, false};
     for (int c = 0; c < 4; ++c)
     {
       const double corner = _ranges[pixels[c]];
       if (std::isfinite(corner) && corner >= min_range_ &&
           corner <= max_range_)
       {
-        range += weights[c] * corner;
-        weight_sum += weights[c];
+        corner_ranges[c] = corner;
+        corner_valid[c] = true;
+        if (weights[c] > best_weight)
+        {
+          best_weight = weights[c];
+          best_corner_range = corner;
+          best_corner_idx = c;
+        }
+      }
+    }
+    // Depth-consistent bilinear lookup: only blend corners within 0.35 m of
+    // the dominant valid corner so smoke/foreground edges never smear into
+    // distant trees behind them.
+    double intensity_sum = 0.0;
+    double intensity_wsum = 0.0;
+    if (best_corner_idx >= 0)
+    {
+      for (int c = 0; c < 4; ++c)
+      {
+        if (!corner_valid[c])
+          continue;
+        if (std::abs(corner_ranges[c] - best_corner_range) <= 0.35)
+        {
+          range += weights[c] * corner_ranges[c];
+          weight_sum += weights[c];
+          if (have_intensities)
+          {
+            const double ci = _intensities[pixels[c]];
+            if (std::isfinite(ci))
+            {
+              intensity_sum += weights[c] * ci;
+              intensity_wsum += weights[c];
+            }
+          }
+        }
       }
     }
     const bool hit = weight_sum > 0.0;
@@ -227,7 +269,12 @@ std::vector<LivoxRayResult> LivoxDepthSampler::SampleDepthImage(
                        range * cos_elevation * std::sin(azimuth),
                        range * std::sin(scan.elevation));
     }
-    result.intensity = hit ? 100.0 : 0.0;
+    if (!hit)
+      result.intensity = 0.0;
+    else if (intensity_wsum > 0.0)
+      result.intensity = intensity_sum / intensity_wsum;
+    else
+      result.intensity = 100.0;
     result.offset_time = static_cast<uint32_t>(std::min(
       point_period_ns_ * static_cast<double>(offset),
       static_cast<double>(std::numeric_limits<uint32_t>::max())));
