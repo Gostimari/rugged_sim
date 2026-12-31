@@ -20,36 +20,40 @@ find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(ament_index_cpp REQUIRED)
+option(RUGGED_SIM_BUILD_GAZEBO_PLUGINS "Build Gazebo (gz-sim) C++ plugins" ON)
+
 # gz-sim from the ROS 2 vendor packages. Lyrical ships the unsuffixed
 # configs (gz-sim, gz-math, ...); Jazzy ships the versioned ones
 # (gz-sim8, gz-math7, gz-msgs10, gz-transport13, gz-plugin2, with the
 # plugin register split into its own gz-plugin2-register config).
 # Detect once and map the link targets.
-find_package(gz-sim QUIET)
-if(gz-sim_FOUND)
-  set(GZ_SIM_TARGET gz-sim::core)
-  set(GZ_MATH_TARGET gz-math::core)
-  set(GZ_MSGS_TARGET gz-msgs::core)
-  set(GZ_TRANSPORT_TARGET gz-transport::core)
-  set(GZ_PLUGIN_TARGET gz-plugin::gz-plugin-register)
-else()
-  find_package(gz-sim8 REQUIRED)
-  find_package(gz-math7 REQUIRED)
-  find_package(gz-msgs10 REQUIRED)
-  find_package(gz-transport13 REQUIRED)
-  find_package(gz-plugin2 REQUIRED)
-  find_package(gz-plugin2-register REQUIRED)
-  set(GZ_SIM_TARGET gz-sim8::core)
-  set(GZ_MATH_TARGET gz-math7::core)
-  set(GZ_MSGS_TARGET gz-msgs10::core)
-  set(GZ_TRANSPORT_TARGET gz-transport13::core)
-  set(GZ_PLUGIN_TARGET gz-plugin2::register)
-endif()
+if(RUGGED_SIM_BUILD_GAZEBO_PLUGINS)
+  find_package(gz-sim QUIET)
+  if(gz-sim_FOUND)
+    set(GZ_SIM_TARGET gz-sim::core)
+    set(GZ_MATH_TARGET gz-math::core)
+    set(GZ_MSGS_TARGET gz-msgs::core)
+    set(GZ_TRANSPORT_TARGET gz-transport::core)
+    set(GZ_PLUGIN_TARGET gz-plugin::gz-plugin-register)
+  else()
+    find_package(gz-sim8 REQUIRED)
+    find_package(gz-math7 REQUIRED)
+    find_package(gz-msgs10 REQUIRED)
+    find_package(gz-transport13 REQUIRED)
+    find_package(gz-plugin2 REQUIRED)
+    find_package(gz-plugin2-register REQUIRED)
+    set(GZ_SIM_TARGET gz-sim8::core)
+    set(GZ_MATH_TARGET gz-math7::core)
+    set(GZ_MSGS_TARGET gz-msgs10::core)
+    set(GZ_TRANSPORT_TARGET gz-transport13::core)
+    set(GZ_PLUGIN_TARGET gz-plugin2::register)
+  endif()
 
-# /usr/local may contain an older Eigen (e.g. 3.3.x installed alongside the
-# Livox SDK) that shadows the system Eigen 3.4 and breaks gz/math/eigen3.hh.
-# Prefer the system Eigen explicitly, same guard as FAST_LIO_ROS2.
-include_directories(BEFORE SYSTEM "/usr/include/eigen3")
+  # /usr/local may contain an older Eigen (e.g. 3.3.x installed alongside the
+  # Livox SDK) that shadows the system Eigen 3.4 and breaks gz/math/eigen3.hh.
+  # Prefer the system Eigen explicitly, same guard as FAST_LIO_ROS2.
+  include_directories(BEFORE SYSTEM "/usr/include/eigen3")
+endif()
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/CustomMessage.msg"
@@ -105,6 +109,7 @@ if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 17)
 endif()
 
+if(RUGGED_SIM_BUILD_GAZEBO_PLUGINS)
 add_library(rugged_sim_plugin SHARED
   src/livox_laser_simulation/livox_lidar_system.cpp
   src/livox_laser_simulation/livox_depth_sampler.cpp
@@ -204,6 +209,7 @@ target_link_libraries(fog-lidar-effect-system
 install(TARGETS fog-lidar-effect-system
   LIBRARY DESTINATION lib
 )
+endif()
 
 install(DIRECTORY
   launch

@@ -1,0 +1,64 @@
+services:
+  rugged-jazzy-unity:
+    build:
+      context: .
+      dockerfile: rugged-jazzy-unity.Dockerfile
+      args:
+        UNITY_VERSION: ${UNITY_VERSION:-6000.0.32f1}
+        UNITY_CHANGESET: ${UNITY_CHANGESET:-b2e806cf271c}
+        INSTALL_UNITY_EDITOR: ${INSTALL_UNITY_EDITOR:-true}
+        PREBUILD_ROS2_FOR_UNITY: ${PREBUILD_ROS2_FOR_UNITY:-true}
+        ROS2_FOR_UNITY_BRANCH: ${ROS2_FOR_UNITY_BRANCH:-jazzy}
+    image: rugged-jazzy-unity:latest
+    container_name: rugged-jazzy-unity
+    hostname: rugged-jazzy-unity
+    stdin_open: true
+    tty: true
+    network_mode: host
+    privileged: false
+    runtime: nvidia
+    shm_size: "4gb"
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - XAUTHORITY=${XAUTHORITY:-/tmp/.docker.xauth}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+      - VK_ICD_FILENAMES=/etc/vulkan/icd.d/nvidia_icd.json
+      - NO_AT_BRIDGE=1
+      - GDK_BACKEND=x11
+      - XDG_RUNTIME_DIR=/tmp/runtime-ubuntu
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROBOT=${ROBOT:-bunker}
+      - WORLD=${WORLD:-forest_ground-50-medium.world}
+      - FOG_ENABLED=${FOG_ENABLED:-false}
+      - FOG_INTENSITY=${FOG_INTENSITY:-}
+      - FOG_SIZE=${FOG_SIZE:-}
+      - WIND_X=${WIND_X:-}
+      - WIND_Y=${WIND_Y:-}
+      - WIND_Z=${WIND_Z:-}
+      - HEADLESS=${HEADLESS:-false}
+      - START_RVIZ=${START_RVIZ:-true}
+      - UNITY_MODE=${UNITY_MODE:-auto}
+      - UNITY_BINARY=${UNITY_BINARY:-}
+      - UNITY_USERNAME=${UNITY_USERNAME:-}
+      - UNITY_PASSWORD=${UNITY_PASSWORD:-}
+      - UNITY_SERIAL=${UNITY_SERIAL:-}
+    volumes:
+      - ../../../rugged_sim:/home/ubuntu/ros2_ws/src/rugged_sim:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /tmp/.docker.xauth:/tmp/.docker.xauth:rw
+      - unity_config:/home/ubuntu/.config/unity3d
+      - unity_hub_config:/home/ubuntu/.config/unityhub
+      - unity_local:/home/ubuntu/.local/share/unity3d
+      - unity_keyrings:/opt/unity/data/keyrings
+      - unity_cache:/home/ubuntu/.cache/unity3d
+
+volumes:
+  unity_config:
+  unity_hub_config:
+  unity_local:
+  unity_keyrings:
+  unity_cache:

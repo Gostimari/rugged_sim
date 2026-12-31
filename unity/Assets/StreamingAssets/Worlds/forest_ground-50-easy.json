@@ -1,0 +1,1586 @@
+{
+  "worldName": "forest_ground-50-easy",
+  "sourceFile": "worlds/forest_ground-50-easy.world",
+  "physicsStepSeconds": 0.004,
+  "gravityRos": [
+    0.0,
+    0.0,
+    -9.8
+  ],
+  "magneticFieldRosTesla": [
+    5.5645e-06,
+    2.28758e-05,
+    -4.23884e-05
+  ],
+  "sphericalCoordinates": {
+    "surfaceModel": "EARTH_WGS84",
+    "latitudeDeg": 40.19174,
+    "longitudeDeg": -8.415919,
+    "elevationM": 0.0,
+    "headingDeg": 0.0
+  },
+  "defaultSpawnPosRos": [
+    0.0,
+    20.0,
+    4.1
+  ],
+  "includes": [
+    {
+      "name": "terrain",
+      "uri": "model://ground-50-easy",
+      "pose": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/ground-50-easy/mesh/terrain.obj",
+          "albedoMap": "models/ground-50-easy/texture/povrch1projekt_fin_u1_v1_diffuse_2.png",
+          "normalMap": "models/ground-50-easy/texture/povrch1projekt_fin_u1_v1_normal.png"
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "shape": "mesh",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 0.0,
+          "length": 0.0,
+          "meshUri": "models/ground-50-easy/mesh/terrain.stl",
+          "mu": 2.0,
+          "mu2": 2.0
+        }
+      ]
+    },
+    {
+      "name": "tree_0",
+      "uri": "model://tree/tree",
+      "pose": [
+        6.4339,
+        12.5563,
+        2.44,
+        -0.0474,
+        0.0002,
+        3.2359
+      ],
+      "scale": [
+        1.402,
+        1.402,
+        1.402
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_2",
+      "uri": "model://tree/tree",
+      "pose": [
+        10.5329,
+        1.8185,
+        2.4565,
+        0.0498,
+        0.0412,
+        4.3594
+      ],
+      "scale": [
+        1.42,
+        1.42,
+        1.42
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_3",
+      "uri": "model://tree/tree",
+      "pose": [
+        -11.934,
+        13.2238,
+        3.2478,
+        -0.0046,
+        -0.0122,
+        0.0782
+      ],
+      "scale": [
+        0.843,
+        0.843,
+        0.843
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_4",
+      "uri": "model://tree/tree",
+      "pose": [
+        9.7623,
+        -10.4414,
+        2.6649,
+        -0.0257,
+        -0.043,
+        4.694
+      ],
+      "scale": [
+        1.425,
+        1.425,
+        1.425
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_5",
+      "uri": "model://tree/tree",
+      "pose": [
+        20.4036,
+        -15.6003,
+        1.5464,
+        0.0331,
+        -0.0018,
+        2.6948
+      ],
+      "scale": [
+        0.936,
+        0.936,
+        0.936
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_7",
+      "uri": "model://tree/tree",
+      "pose": [
+        20.6965,
+        8.5802,
+        3.3463,
+        -0.0471,
+        0.0416,
+        5.1676
+      ],
+      "scale": [
+        1.363,
+        1.363,
+        1.363
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_13",
+      "uri": "model://tree/tree",
+      "pose": [
+        0.1355,
+        2.444,
+        2.2978,
+        0.0326,
+        0.0329,
+        1.3816
+      ],
+      "scale": [
+        0.966,
+        0.966,
+        0.966
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_15",
+      "uri": "model://tree/tree",
+      "pose": [
+        -18.727,
+        24.2257,
+        2.0797,
+        -0.0406,
+        -0.007,
+        5.4223
+      ],
+      "scale": [
+        1.484,
+        1.484,
+        1.484
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_16",
+      "uri": "model://tree/tree",
+      "pose": [
+        -22.1366,
+        0.4517,
+        1.6126,
+        0.0302,
+        0.0195,
+        3.0221
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_21",
+      "uri": "model://tree/tree",
+      "pose": [
+        -17.848,
+        -21.8293,
+        1.8883,
+        -0.0139,
+        0.0385,
+        5.8012
+      ],
+      "scale": [
+        0.913,
+        0.913,
+        0.913
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_22",
+      "uri": "model://tree/tree",
+      "pose": [
+        -24.3281,
+        11.9177,
+        3.197,
+        -0.0014,
+        0.0012,
+        1.0546
+      ],
+      "scale": [
+        1.241,
+        1.241,
+        1.241
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_25",
+      "uri": "model://tree/tree",
+      "pose": [
+        20.3351,
+        -6.0744,
+        2.3936,
+        0.026,
+        -0.0315,
+        3.481
+      ],
+      "scale": [
+        1.191,
+        1.191,
+        1.191
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_36",
+      "uri": "model://tree/tree",
+      "pose": [
+        -18.4619,
+        -9.1307,
+        2.3402,
+        0.0066,
+        -0.028,
+        5.0852
+      ],
+      "scale": [
+        1.125,
+        1.125,
+        1.125
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_38",
+      "uri": "model://tree/tree",
+      "pose": [
+        -6.456,
+        -10.4063,
+        1.8372,
+        -0.0165,
+        0.0124,
+        4.5539
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_43",
+      "uri": "model://tree/tree",
+      "pose": [
+        4.2569,
+        -21.1441,
+        3.0314,
+        -0.0131,
+        -0.0028,
+        1.0581
+      ],
+      "scale": [
+        1.237,
+        1.237,
+        1.237
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_53",
+      "uri": "model://tree/tree",
+      "pose": [
+        -10.7403,
+        3.4763,
+        2.2886,
+        0.003,
+        -0.0449,
+        2.994
+      ],
+      "scale": [
+        1.189,
+        1.189,
+        1.189
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_77",
+      "uri": "model://tree/tree",
+      "pose": [
+        13.9536,
+        -24.6746,
+        2.7508,
+        -0.0199,
+        -0.0304,
+        1.3045
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "tree_80",
+      "uri": "model://tree/tree",
+      "pose": [
+        -3.1049,
+        12.0463,
+        2.0846,
+        0.0014,
+        0.0125,
+        2.6555
+      ],
+      "scale": [
+        0.864,
+        0.864,
+        0.864
+      ],
+      "isFogGenerator": false,
+      "isStatic": true,
+      "visuals": [
+        {
+          "name": "visual",
+          "pose": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "castShadows": false,
+          "meshUri": "models/tree/tree/mesh/tree.glb",
+          "albedoMap": "",
+          "normalMap": ""
+        }
+      ],
+      "collisions": [
+        {
+          "name": "collision_trunk",
+          "pose": [
+            0.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "cylinder",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 1.0,
+          "length": 14.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        },
+        {
+          "name": "collision_canopy",
+          "pose": [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shape": "sphere",
+          "size": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "radius": 4.6,
+          "length": 0.0,
+          "meshUri": "",
+          "mu": 1.0,
+          "mu2": 1.0
+        }
+      ]
+    },
+    {
+      "name": "fog_generator",
+      "uri": "model://Fog Generator",
+      "pose": [
+        0.0,
+        0.0,
+        5.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "isFogGenerator": true,
+      "isStatic": true,
+      "visuals": [],
+      "collisions": []
+    }
+  ]
+}

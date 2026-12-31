@@ -1,0 +1,724 @@
+// HLSL Compute Shader port of fog_effect::FogModel (src/fog_effect/fog_model.cpp)
+// Replaces the 12-thread CPU ray-marching bottleneck with parallel GPU execution
+// for both LiDAR ray buffers (CSProcessLidarRays) and ZED2i 1280x720 depth images
+// (CSProcessDepthImage).
+
+#pragma kernel CSProcessLidarRays
+#pragma kernel CSProcessDepthImage
+#pragma kernel CSSampleCubemapAndFogLidar
+
+struct PlumeNode
+{
+    float centerY;
+    float centerZ;
+    float radiusX;
+    float radiusY;
+    float radiusZ;
+    float sigma;
+    float qxx, qxy, qxz, qyy, qyz, qzz;
+};
+
+struct LidarRayInput
+{
+    float3 dirWorldUnity;
+    float rawRange;
+    float intensity;
+    uint ringOrLine;
+    float offsetTime;
+    uint seed;
+};
+
+struct LidarRayOutput
+{
+    float range;
+    float intensity;
+    uint hitType; // 0 = surface, 1 = fog, 2 = drop
+    float secondRange;
+    uint hasSecondReturn;
+    float secondIntensity;
+    uint pad1;
+    uint pad2;
+};
+
+StructuredBuffer<PlumeNode> _PlumeNodes;
+StructuredBuffer<float> _NoiseGrid;
+StructuredBuffer<LidarRayInput> _RayInputs;
+RWStructuredBuffer<LidarRayOutput> _RayOutputs;
+RWTexture2D<float> _DepthImageRW;
+Texture2D<float> _RawDepthTex;
+
+struct LidarPatternGpu
+{
+    float3 dirLocalUnity;
+    uint ringOrLine;
+    float offsetTime;
+    float pad;
+};
+StructuredBuffer<LidarPatternGpu> _PatternBuffer;
+Texture2D<float> _FacePosZ;
+Texture2D<float> _FaceNegZ;
+Texture2D<float> _FacePosX;
+Texture2D<float> _FaceNegX;
+Texture2D<float> _FacePosY;
+Texture2D<float> _FaceNegY;
+
+int _RayCount;
+int _PatternStartIndex;
+int _PatternTotalCount;
+int _CubemapSize;
+int _IsReversedZ;
+float _LidarNear;
+float _LidarFar;
+float _LidarMinRange;
+float _LidarMaxRange;
+float _RangeNoiseStddev;
+float _RangeQuantization;
+uint _FrameSeed;
+float4x4 _SensorRotMatrix;
+float _DepthNear;
+float _DepthFar;
+float4x4 _CameraRotMatrix;
+int2 _DepthSize;
+float _HalfHFov;
+float _HalfVFov;
+
+int _FogActive;
+float3 _SensorOriginRos;
+float3 _VolumeCenterRos;
+float4 _VolumeInvRotQuat;
+float3 _VolumeHalfSize;
+float3 _NoiseOffset;
+
+float _SigmaMax;
+float _CoreFraction;
+float _Turbulence;
+float _InvNoiseScale;
+float _MinTransmission;
+float _BackscatterIntensity;
+int _CoherentSmoke;
+float _CoherentTauThreshold;
+int _DualReturn;
+float _SecondReturnTauScale;
+int _RealisticSmokeIntensity;
+float _MinScatterRange;
+float _PlumeOriginX;
+float _PlumeChordLength;
+float _DensityMod;
+
+static const int kNoiseDim = 32;
+static const int kPlumeNodes = 20;
+
+float3 UnityToRosDir(float3 u)
+{
+    return float3(u.z, -u.x, u.y);
+}
+
+float3 QuatRotate(float4 q, float3 v)
+{
+    float3 t = 2.0 * cross(q.xyz, v);
+    return v + q.w * t + cross(q.xyz, t);
+}
+
+uint HashPcg(inout uint state)
+{
+    state = state * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+float NextUniform(inout uint state)
+{
+    return (float)HashPcg(state) / 4294967296.0;
+}
+
+float NextGaussian(inout uint state)
+{
+    float u1 = max(1e-6, NextUniform(state));
+    float u2 = NextUniform(state);
+    return sqrt(-2.0 * log(u1)) * cos(6.2831853 * u2);
+}
+
+float NoiseAt(int x, int y, int z)
+{
+    return _NoiseGrid[(z * kNoiseDim + y) * kNoiseDim + x];
+}
+
+float SampleNoiseGrid(float3 p)
+{
+    int ix = (int)floor(p.x);
+    int iy = (int)floor(p.y);
+    int iz = (int)floor(p.z);
+
+    float fx = p.x - ix;
+    float fy = p.y - iy;
+    float fz = p.z - iz;
+    fx = fx * fx * (3.0 - 2.0 * fx);
+    fy = fy * fy * (3.0 - 2.0 * fy);
+    fz = fz * fz * (3.0 - 2.0 * fz);
+
+    int x0 = ((ix % kNoiseDim) + kNoiseDim) % kNoiseDim;
+    int y0 = ((iy % kNoiseDim) + kNoiseDim) % kNoiseDim;
+    int z0 = ((iz % kNoiseDim) + kNoiseDim) % kNoiseDim;
+    int x1 = (x0 + 1) % kNoiseDim;
+    int y1 = (y0 + 1) % kNoiseDim;
+    int z1 = (z0 + 1) % kNoiseDim;
+
+    float c00 = lerp(NoiseAt(x0, y0, z0), NoiseAt(x1, y0, z0), fx);
+    float c10 = lerp(NoiseAt(x0, y1, z0), NoiseAt(x1, y1, z0), fx);
+    float c01 = lerp(NoiseAt(x0, y0, z1), NoiseAt(x1, y0, z1), fx);
+    float c11 = lerp(NoiseAt(x0, y1, z1), NoiseAt(x1, y1, z1), fx);
+    float c0 = lerp(c00, c10, fy);
+    float c1 = lerp(c01, c11, fy);
+    return lerp(c0, c1, fz);
+}
+
+float NoiseMultiplier(float3 localPos)
+{
+    if (_Turbulence <= 0.0) return 1.0;
+    float3 q = localPos * _InvNoiseScale - _NoiseOffset;
+    float n = 0.72 * SampleNoiseGrid(q) +
+              0.28 * SampleNoiseGrid(q * 2.13 + float3(7.1, 3.7, 11.3));
+    n = saturate(0.5 + (n - 0.5) * 2.5);
+    return max(0.03, 1.0 + _Turbulence * (2.0 * n - 1.0) * 1.2);
+}
+
+float CoherentNoise3D(float3 localPos)
+{
+    if (_Turbulence <= 0.0) return 1.0;
+    float3 q = localPos * _InvNoiseScale - _NoiseOffset;
+    float n = 0.50 * SampleNoiseGrid(q) +
+              0.32 * SampleNoiseGrid(q * 2.11 + float3(7.1, 3.7, 11.3)) +
+              0.18 * SampleNoiseGrid(q * 4.17 + float3(19.3, 5.9, 23.1));
+    float shaped = saturate(0.5 + (n - 0.5) * 3.3);
+    if (shaped < 0.40)
+        return max(0.0, 1.0 - _Turbulence * 1.15);
+    float billow = pow((shaped - 0.40) / 0.60, 1.20) * 3.2;
+    return (1.0 - _Turbulence) + _Turbulence * billow;
+}
+
+float SigmaAt(float3 p)
+{
+    float u = p.x - _PlumeOriginX;
+    float rStart = max(0.001, max(_PlumeNodes[0].radiusX, max(_PlumeNodes[0].radiusY, _PlumeNodes[0].radiusZ)));
+    float rEnd = max(0.001, max(_PlumeNodes[kPlumeNodes - 1].radiusX, max(_PlumeNodes[kPlumeNodes - 1].radiusY, _PlumeNodes[kPlumeNodes - 1].radiusZ)));
+    float chord = max(1e-5, _PlumeChordLength);
+    if (u < -rStart || u > chord + rEnd)
+        return 0.0;
+
+    float uClamped = clamp(u, 0.0, chord);
+    float sIdx = (uClamped / chord) * (kPlumeNodes - 1);
+    int idx = min(kPlumeNodes - 2, (int)sIdx);
+    float frac = sIdx - (float)idx;
+
+    PlumeNode a = _PlumeNodes[idx];
+    PlumeNode b = _PlumeNodes[idx + 1];
+
+    float sig = lerp(a.sigma, b.sigma, frac);
+    if (sig <= 1e-9) return 0.0;
+
+    float cx = uClamped + _PlumeOriginX;
+    float cy = lerp(a.centerY, b.centerY, frac);
+    float cz = lerp(a.centerZ, b.centerZ, frac);
+
+    float dx = p.x - cx;
+    float dy = p.y - cy;
+    float dz = p.z - cz;
+
+    float qxx = lerp(a.qxx, b.qxx, frac);
+    float qxy = lerp(a.qxy, b.qxy, frac);
+    float qxz = lerp(a.qxz, b.qxz, frac);
+    float qyy = lerp(a.qyy, b.qyy, frac);
+    float qyz = lerp(a.qyz, b.qyz, frac);
+    float qzz = lerp(a.qzz, b.qzz, frac);
+
+    float q2 = qxx * dx * dx + qyy * dy * dy + qzz * dz * dz +
+               2.0 * (qxy * dx * dy + qxz * dx * dz + qyz * dy * dz);
+
+    if (u < 0.0)
+    {
+        float du = u / max(1e-5, _PlumeNodes[0].radiusX);
+        q2 += du * du;
+    }
+    else if (u > chord)
+    {
+        float du = (u - chord) / max(1e-5, _PlumeNodes[kPlumeNodes - 1].radiusX);
+        q2 += du * du;
+    }
+    if (q2 >= 1.0) return 0.0;
+
+    float core = clamp(_CoreFraction, 0.0, 0.99);
+    float core2 = core * core;
+    if (q2 <= core2)
+        return sig * _DensityMod;
+
+    float t = (q2 - core2) / (1.0 - core2);
+    float smooth = 1.0 - t * t * (3.0 - 2.0 * t);
+    return sig * smooth * exp(-1.5 * t) * _DensityMod;
+}
+
+// Shared calibrated lidar reflectivity model ported verbatim from
+// src/fog_effect/fog_lidar_effect.cc (ground Lambertian bullseye + tree
+// range-gain curve + through-smoke AGC shift).
+float ComputeSurfaceIntensity(float uz, float3 sensorPosRos, float3 dirWorldRos, float r, float physTau, inout uint rng)
+{
+    float pz = uz * r;
+    float3 w = sensorPosRos + dirWorldRos * r;
+    float spatial =
+        0.55 * sin(w.x * 0.73 + w.y * 0.41) * cos(w.y * 0.67 - w.z * 0.53) +
+        0.45 * sin(w.x * 1.91 - w.z * 1.37 + 1.2) * cos(w.y * 1.63 + w.x * 0.89);
+
+    float sinAbsEl = saturate(abs(uz));
+    float downEl = saturate(-uz);
+    float groundI = 22.0 + 38.0 * sqrt(downEl) + 14.0 * spatial;
+
+    float logR = log(max(0.5, r));
+    float dLog = (logR - 2.35) / 1.05;
+    float gainCurve = exp(-0.5 * dLog * dLog);
+    float treeMean = 44.0 + 42.0 * gainCurve + 18.0 * sinAbsEl * sinAbsEl;
+    float highlight = (gainCurve > 0.35 && spatial > 0.38)
+        ? (spatial - 0.38) * 65.0 * gainCurve
+        : 0.0;
+    float treeI = treeMean + 28.0 * spatial + highlight;
+
+    float vertFrac = saturate((pz + 0.35) / 0.55);
+    float baseI = lerp(groundI, treeI, vertFrac);
+
+    if (physTau > 0.55 && r > 2.0)
+    {
+        float farW = saturate((r - 2.0) / 2.0);
+        float farSmooth = farW * farW * (3.0 - 2.0 * farW);
+        float tauBlend = (1.0 - exp(-(physTau - 0.55) * 1.6)) * farSmooth;
+        float smokeBgI = 114.0 + 14.0 * spatial + 12.0 * sinAbsEl * sinAbsEl;
+        baseI = lerp(baseI, smokeBgI, tauBlend);
+    }
+
+    float maxI = (physTau > 0.55) ? 166.0 : 150.0;
+    return clamp(baseI + 3.8 * NextGaussian(rng), 4.0, maxI);
+}
+
+// Shared U-shaped range-compensated smoke reflectivity model ported verbatim
+// from src/fog_effect/fog_lidar_effect.cc.
+float ComputeSmokeIntensity(float uz, float3 sensorPosRos, float3 dirWorldRos, float r, float hitLocalSig, inout uint rng)
+{
+    float3 w = sensorPosRos + dirWorldRos * r;
+    float swirl =
+        0.60 * sin(w.x * 2.3 + w.y * 1.7 + w.z * 1.9) * cos(w.y * 2.1 - w.x * 1.4 + w.z * 1.3) +
+        0.40 * sin(w.x * 4.7 - w.z * 3.9 + 0.8) * cos(w.y * 4.1 + w.x * 2.7 - 0.5);
+    float sinAbsEl = saturate(abs(uz));
+    float elGain = 0.82 + 0.80 * sinAbsEl * sinAbsEl;
+    float nearTerm = 9.0 / (0.14 + 0.85 * r);
+    float farGain = 88.0 * (1.0 - exp(-max(0.0, r - 1.1) / 5.5));
+    float baseRangeI = 10.0 + nearTerm + farGain;
+    float sigFactor = 0.80 + 0.18 * min(2.4, hitLocalSig);
+    float swirlFactor = 1.0 + 0.30 * swirl;
+    float meanI = baseRangeI * elGain * sigFactor * swirlFactor;
+    return clamp(meanI + 2.8 * NextGaussian(rng), 3.0, 125.0);
+}
+
+LidarRayOutput EvalRay(
+    float3 localOrigin, float3 dirWorldRos, float rawRange, float baseIntensity,
+    inout uint rng, int maxMarchSteps, float uzSensor, bool computeIntensity)
+{
+    LidarRayOutput res;
+    res.range = rawRange;
+    res.intensity = baseIntensity;
+    res.hitType = 0u;
+    res.secondRange = 0.0;
+    res.hasSecondReturn = 0u;
+    res.secondIntensity = 0.0;
+    res.pad1 = res.pad2 = 0u;
+
+    bool validRange = isfinite(rawRange) && rawRange > 0.0;
+    if (_FogActive == 0 || isnan(rawRange) || rawRange <= 0.0)
+    {
+        if (computeIntensity && validRange)
+            res.intensity = ComputeSurfaceIntensity(uzSensor, _SensorOriginRos, dirWorldRos, rawRange, 0.0, rng);
+        return res;
+    }
+
+    float3 d = QuatRotate(_VolumeInvRotQuat, dirWorldRos);
+
+    // Slab test
+    float tEnter = -1e20;
+    float tExit = 1e20;
+    [unroll]
+    for (int axis = 0; axis < 3; axis++)
+    {
+        float oa = localOrigin[axis];
+        float da = d[axis];
+        float ha = _VolumeHalfSize[axis];
+        if (abs(da) < 1e-8)
+        {
+            if (abs(oa) > ha)
+            {
+                if (computeIntensity && validRange)
+                    res.intensity = ComputeSurfaceIntensity(uzSensor, _SensorOriginRos, dirWorldRos, rawRange, 0.0, rng);
+                return res;
+            }
+            continue;
+        }
+        float t1 = (-ha - oa) / da;
+        float t2 = (ha - oa) / da;
+        if (t1 > t2) { float tmp = t1; t1 = t2; t2 = tmp; }
+        tEnter = max(tEnter, t1);
+        tExit = min(tExit, t2);
+    }
+
+    if (tExit <= max(tEnter, 0.0))
+    {
+        if (computeIntensity && validRange)
+            res.intensity = ComputeSurfaceIntensity(uzSensor, _SensorOriginRos, dirWorldRos, rawRange, 0.0, rng);
+        return res;
+    }
+
+    float t0 = max(tEnter, _MinScatterRange);
+    float t1 = min(tExit, rawRange);
+    if (t1 <= t0)
+    {
+        if (computeIntensity && validRange)
+            res.intensity = ComputeSurfaceIntensity(uzSensor, _SensorOriginRos, dirWorldRos, rawRange, 0.0, rng);
+        return res;
+    }
+
+    if (_CoherentSmoke != 0)
+    {
+        float lobeA = CoherentNoise3D(localOrigin + d * 0.55);
+        float lobeB = CoherentNoise3D(localOrigin * 1.7 + d * 1.45 + float3(3.1, -2.7, 1.9));
+        float tauMod = 0.32 + 1.65 * min(1.6, (0.55 * lobeA + 0.45 * lobeB) * 0.50);
+        float baseTauTarget = max(0.05, _CoherentTauThreshold);
+        const float kMinLocalSig = 0.38;
+
+        float tau = 0.0;
+        float physTau = 0.0;
+        bool hit = false;
+        float hitS = t1;
+        float hitT = t1;
+        float hitLocalSig = 0.0;
+
+        float t = t0;
+        for (int step = 0; step < maxMarchSteps && t < t1; step++)
+        {
+            float rem = t1 - t;
+            float stepDt;
+            if (t < 1.6) stepDt = min(0.08, rem);
+            else if (t < 6.0) stepDt = min(0.22, rem);
+            else stepDt = min(rem, max(0.35, rem / max(1.0, (float)(maxMarchSteps - step))));
+
+            float tm = t + 0.5 * stepDt;
+            float3 p = localOrigin + d * tm;
+            float sigma = SigmaAt(p);
+            if (sigma > 0.0)
+            {
+                float m = CoherentNoise3D(p);
+                if (m > 0.0)
+                {
+                    float localSig = 2.4 * tanh((sigma * m) / 2.4);
+                    physTau += localSig * stepDt;
+                    if (localSig >= kMinLocalSig)
+                    {
+                        float effSig = localSig / (1.0 + 0.008 * tm * tm);
+                        float nearFrac = saturate((1.8 - tm) / 1.2);
+                        float tauTarget = baseTauTarget * (1.0 + nearFrac * (tauMod - 1.0));
+                        float dTau = effSig * stepDt;
+                        if (tau + dTau >= tauTarget)
+                        {
+                            float frac = dTau > 1e-8 ? (tauTarget - tau) / dTau : 0.0;
+                            hitS = t + frac * stepDt;
+                            hitT = t + stepDt;
+                            hitLocalSig = localSig;
+                            tau += dTau;
+                            hit = true;
+                            break;
+                        }
+                        tau += dTau;
+                    }
+                }
+            }
+            t += stepDt;
+        }
+
+        if (hit)
+        {
+            float volStd = min(0.060, 0.018 + 0.030 / (0.35 + hitLocalSig));
+            float s = clamp(hitS + volStd * NextGaussian(rng), t0, t1);
+            res.hitType = 1u;
+            res.range = s;
+            if (_RealisticSmokeIntensity != 0 && computeIntensity)
+            {
+                res.intensity = ComputeSmokeIntensity(uzSensor, _SensorOriginRos, dirWorldRos, s, hitLocalSig, rng);
+            }
+            else if (_RealisticSmokeIntensity != 0)
+            {
+                float rangeFactor = 1.0 / (0.35 + 1.15 * s);
+                float sigFactor = 0.65 + 0.45 * min(2.5, hitLocalSig);
+                float meanI = 14.0 * (0.45 + 0.65 * rangeFactor) * sigFactor;
+                res.intensity = clamp(meanI + 2.0 * NextGaussian(rng), 3.0, 95.0);
+            }
+            else if (_BackscatterIntensity >= 0.0)
+            {
+                res.intensity = _BackscatterIntensity;
+            }
+
+            if (_DualReturn != 0 && isfinite(rawRange))
+            {
+                float tauTotal = physTau;
+                float tr = hitT;
+                float remDt = max(0.45, (t1 - hitT) / 8.0);
+                for (int dualStep = 0; dualStep < 16 && tr < t1 && tauTotal < 4.5; dualStep++)
+                {
+                    float w = min(remDt, t1 - tr);
+                    float3 p = localOrigin + d * (tr + 0.5 * w);
+                    float sigma = SigmaAt(p);
+                    if (sigma > 0.0)
+                    {
+                        float m = CoherentNoise3D(p);
+                        tauTotal += 2.4 * tanh((sigma * m) / 2.4) * w;
+                    }
+                    tr += w;
+                }
+                float nearBonus = rawRange < 3.0 ? 1.8 * (1.0 - rawRange / 3.0) : 0.0;
+                float tau2Thresh = (1.0 / max(0.1, _SecondReturnTauScale)) + nearBonus;
+                if (tauTotal < tau2Thresh)
+                {
+                    res.hasSecondReturn = 1u;
+                    res.secondRange = rawRange;
+                    if (computeIntensity)
+                        res.secondIntensity = ComputeSurfaceIntensity(uzSensor, _SensorOriginRos, dirWorldRos, rawRange, max(0.6, tauTotal), rng);
+                }
+            }
+            return res;
+        }
+
+        if (exp(-physTau) < _MinTransmission && isfinite(rawRange))
+            res.hitType = 2u;
+        else if (computeIntensity && validRange)
+            res.intensity = ComputeSurfaceIntensity(uzSensor, _SensorOriginRos, dirWorldRos, rawRange, physTau, rng);
+        return res;
+    }
+
+    // Legacy Beer-Lambert inverse-CDF mode
+    float segLen = t1 - t0;
+    int steps = clamp((int)ceil(segLen / 1.3), 5, 14);
+    float dt = segLen / steps;
+    float mA = NoiseMultiplier(localOrigin + d * (t0 + segLen * 0.33));
+    float mB = NoiseMultiplier(localOrigin + d * (t0 + segLen * 0.66));
+    float tau = 0.0;
+    float cum[15];
+    cum[0] = 0.0;
+    int kActual = steps;
+    for (int i = 0; i < steps; i++)
+    {
+        float tm = t0 + (i + 0.5) * dt;
+        float sigma = SigmaAt(localOrigin + d * tm);
+        float m = lerp(mA, mB, (i + 0.5) / steps);
+        tau += sigma * m * dt;
+        cum[i + 1] = tau;
+        if (tau >= 6.0) { kActual = i + 1; break; }
+    }
+    if (tau <= 1e-8) return res;
+
+    float trans = exp(-tau);
+    if (NextUniform(rng) < 1.0 - trans)
+    {
+        float target = -log(max(1e-6, 1.0 - NextUniform(rng) * (1.0 - trans)));
+        float s = (kActual < steps) ? t0 + kActual * dt : t1;
+        for (int i = 0; i < kActual; i++)
+        {
+            if (cum[i + 1] >= target)
+            {
+                float seg = cum[i + 1] - cum[i];
+                float frac = seg > 1e-8 ? (target - cum[i]) / seg : 0.0;
+                s = t0 + (i + frac) * dt;
+                break;
+            }
+        }
+        res.hitType = 1u;
+        res.range = s;
+        if (_BackscatterIntensity >= 0.0) res.intensity = _BackscatterIntensity;
+        return res;
+    }
+
+    if (trans < _MinTransmission && isfinite(rawRange))
+        res.hitType = 2u;
+    return res;
+}
+
+[numthreads(64, 1, 1)]
+void CSProcessLidarRays(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _RayCount)
+        return;
+
+    LidarRayInput inp = _RayInputs[id.x];
+    uint rng = inp.seed ^ (id.x * 1664525u + 1013904223u);
+    float3 localOrigin = QuatRotate(_VolumeInvRotQuat, _SensorOriginRos - _VolumeCenterRos);
+    float3 dirRos = normalize(UnityToRosDir(inp.dirWorldUnity));
+
+    _RayOutputs[id.x] = EvalRay(localOrigin, dirRos, inp.rawRange, inp.intensity, rng, 56, dirRos.z, true);
+}
+
+float LinearizeHardwareDepth(float d, float nearP, float farP, int reversedZ)
+{
+    if (reversedZ != 0)
+    {
+        if (d <= 0.00001) return asfloat(0x7F800000u);
+        return (nearP * farP) / (nearP + d * (farP - nearP));
+    }
+    if (d >= 0.99999) return asfloat(0x7F800000u);
+    return (nearP * farP) / (farP - d * (farP - nearP));
+}
+
+int2 FaceUvToPx(float u, float v, int size)
+{
+    int maxIdx = max(0, size - 1);
+    int px = clamp((int)((u * 0.5 + 0.5) * size), 0, maxIdx);
+    int py = clamp((int)((v * 0.5 + 0.5) * size), 0, maxIdx);
+    return int2(px, py);
+}
+
+float SampleCubemapRadialRange(float3 dirLocal)
+{
+    float ax = abs(dirLocal.x);
+    float ay = abs(dirLocal.y);
+    float az = abs(dirLocal.z);
+    float u = 0.0;
+    float v = 0.0;
+    float axis = 1.0;
+    float d = 1.0;
+
+    if (az >= ax && az >= ay)
+    {
+        axis = max(1e-6, az);
+        if (dirLocal.z >= 0.0)
+        {
+            u = dirLocal.x / axis;
+            v = dirLocal.y / axis;
+            int2 px = FaceUvToPx(u, v, _CubemapSize);
+            d = _FacePosZ.Load(int3(px, 0));
+        }
+        else
+        {
+            u = -dirLocal.x / axis;
+            v = dirLocal.y / axis;
+            int2 px = FaceUvToPx(u, v, _CubemapSize);
+            d = _FaceNegZ.Load(int3(px, 0));
+        }
+    }
+    else if (ax >= ay && ax >= az)
+    {
+        axis = max(1e-6, ax);
+        if (dirLocal.x >= 0.0)
+        {
+            u = -dirLocal.z / axis;
+            v = dirLocal.y / axis;
+            int2 px = FaceUvToPx(u, v, _CubemapSize);
+            d = _FacePosX.Load(int3(px, 0));
+        }
+        else
+        {
+            u = dirLocal.z / axis;
+            v = dirLocal.y / axis;
+            int2 px = FaceUvToPx(u, v, _CubemapSize);
+            d = _FaceNegX.Load(int3(px, 0));
+        }
+    }
+    else
+    {
+        axis = max(1e-6, ay);
+        if (dirLocal.y >= 0.0)
+        {
+            u = dirLocal.x / axis;
+            v = -dirLocal.z / axis;
+            int2 px = FaceUvToPx(u, v, _CubemapSize);
+            d = _FacePosY.Load(int3(px, 0));
+        }
+        else
+        {
+            u = dirLocal.x / axis;
+            v = dirLocal.z / axis;
+            int2 px = FaceUvToPx(u, v, _CubemapSize);
+            d = _FaceNegY.Load(int3(px, 0));
+        }
+    }
+
+    float eyeZ = LinearizeHardwareDepth(d, _LidarNear, _LidarFar, _IsReversedZ);
+    if (!isfinite(eyeZ)) return eyeZ;
+    return eyeZ / axis;
+}
+
+[numthreads(64, 1, 1)]
+void CSSampleCubemapAndFogLidar(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _RayCount || _PatternTotalCount <= 0)
+        return;
+
+    int srcIdx = (_PatternStartIndex + (int)id.x) % _PatternTotalCount;
+    LidarPatternGpu p = _PatternBuffer[srcIdx];
+    float3 dirLocal = normalize(p.dirLocalUnity);
+    uint rng = _FrameSeed ^ (id.x * 2891336453u + 1013904223u);
+
+    float rawRange = SampleCubemapRadialRange(dirLocal);
+    if (isfinite(rawRange))
+    {
+        if (_RangeNoiseStddev > 0.0)
+            rawRange += NextGaussian(rng) * _RangeNoiseStddev;
+        if (rawRange < _LidarMinRange || rawRange > _LidarMaxRange)
+            rawRange = asfloat(0x7F800000u);
+    }
+
+    float3 dirWorldUnity = normalize(mul((float3x3)_SensorRotMatrix, dirLocal));
+    float3 dirRos = normalize(UnityToRosDir(dirWorldUnity));
+    float3 localOrigin = QuatRotate(_VolumeInvRotQuat, _SensorOriginRos - _VolumeCenterRos);
+
+    LidarRayOutput res = EvalRay(localOrigin, dirRos, rawRange, 25.0, rng, 56, dirLocal.y, true);
+    if (_RangeQuantization > 0.0 && isfinite(res.range))
+        res.range = round(res.range / _RangeQuantization) * _RangeQuantization;
+    if (_RangeQuantization > 0.0 && res.hasSecondReturn != 0u && isfinite(res.secondRange))
+        res.secondRange = round(res.secondRange / _RangeQuantization) * _RangeQuantization;
+    _RayOutputs[id.x] = res;
+}
+
+[numthreads(8, 8, 1)]
+void CSProcessDepthImage(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _DepthSize.x || (int)id.y >= _DepthSize.y)
+        return;
+
+    // Flip Y from bottom-up RenderTexture coordinates to ROS top-down image rows (unified across Vulkan & OpenGL in Unity HLSL)
+    int2 srcPx = int2(id.x, _DepthSize.y - 1 - id.y);
+    float rawHwDepth = _RawDepthTex.Load(int3(srcPx, 0));
+    float depthOptical = LinearizeHardwareDepth(rawHwDepth, _DepthNear, _DepthFar, _IsReversedZ);
+
+    if (!isfinite(depthOptical))
+    {
+        _DepthImageRW[id.xy] = asfloat(0x7F800000u);
+        return;
+    }
+
+    float fx = _DepthSize.x / (2.0 * tan(_HalfHFov));
+    float fy = _DepthSize.y / (2.0 * tan(_HalfVFov));
+    float u = ((float)id.x - _DepthSize.x * 0.5) / fx;
+    float v = ((float)id.y - _DepthSize.y * 0.5) / fy;
+    float3 dirLocalUnity = normalize(float3(u, -v, 1.0));
+    float dirLen = length(float3(u, -v, 1.0));
+    float3 dirWorldUnity = normalize(mul((float3x3)_CameraRotMatrix, dirLocalUnity));
+    float3 dirRos = normalize(UnityToRosDir(dirWorldUnity));
+    float rawRange = depthOptical * dirLen;
+
+    uint rng = (id.y * 1973u + id.x * 9277u) ^ 0x9E3779B9u;
+    float3 localOrigin = QuatRotate(_VolumeInvRotQuat, _SensorOriginRos - _VolumeCenterRos);
+    LidarRayOutput res = EvalRay(localOrigin, dirRos, rawRange, 0.0, rng, 24, dirLocalUnity.y, false);
+
+    if (res.hitType == 2u)
+    {
+        _DepthImageRW[id.xy] = asfloat(0x7F800000u); // +inf no-return
+    }
+    else if (res.hitType == 1u)
+    {
+        _DepthImageRW[id.xy] = res.range / dirLen; // convert back to optical-axis depth
+    }
+    else
+    {
+        _DepthImageRW[id.xy] = depthOptical;
+    }
+}

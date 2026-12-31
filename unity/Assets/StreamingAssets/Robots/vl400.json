@@ -1,0 +1,49 @@
+{
+  "robotName": "vl400",
+  "urdfXacro": "urdf/vl400.xacro",
+  "spawnZOffset": 0.0,
+  "massKg": 1900.0,
+  "tracksSeparation": 1.66,
+  "tracksHeight": 0.92,
+  "steeringEfficiency": 0.5,
+  "maxTrackSpeed": 2.0,
+  "trackFrictionMu": 2.0,
+  "plateCount": 12,
+  "beltOffset": 0.03,
+  "loopMode": "CircleHull",
+  "centerXZ": [
+    1.105,
+    0.4173
+  ],
+  "circles": [
+    {
+      "x": 0.555,
+      "z": 0.501,
+      "r": 0.46
+    },
+    {
+      "x": 1.005,
+      "z": 0.501,
+      "r": 0.46
+    },
+    {
+      "x": 1.755,
+      "z": 0.25,
+      "r": 0.21
+    }
+  ],
+  "lidars": [
+    {
+      "name": "livox_hap",
+      "topic": "/livox/lidar/pointcloud2",
+      "rawTopic": "/livox_hap_points",
+      "frameId": "livox_hap_link",
+      "patternCsv": "scan_patterns/HAP.csv",
+      "hz": 10,
+      "samples": 45300,
+      "lineCount": 4,
+      "minRange": 0.5,
+      "maxRange": 150.0
+    }
+  ]
+}

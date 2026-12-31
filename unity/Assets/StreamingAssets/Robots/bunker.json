@@ -1,0 +1,33 @@
+{
+  "robotName": "bunker",
+  "urdfXacro": "urdf/bunker.xacro",
+  "spawnZOffset": -1.4,
+  "massKg": 41.0,
+  "tracksSeparation": 0.449,
+  "tracksHeight": 0.3,
+  "steeringEfficiency": 0.5,
+  "maxTrackSpeed": 1.5,
+  "trackFrictionMu": 1.0,
+  "plateCount": 12,
+  "beltOffset": 0.0,
+  "loopMode": "ExplicitPolygon",
+  "centerXZ": [
+    0.2639,
+    0.0957
+  ],
+  "polygonXZ": "-0.0833,0.1202 -0.0821,0.1023 -0.0778,0.0876 -0.0684,0.0683 -0.0126,-0.0221 -0.0001,-0.0385 0.0111,-0.0467 0.0187,-0.0509 0.0330,-0.0560 0.4303,-0.0586 0.4519,-0.0560 0.4645,-0.0504 0.4728,-0.0443 0.4819,-0.0356 0.5995,0.1475 0.6084,0.1654 0.6112,0.1865 0.6079,0.2066 0.6011,0.2220 0.5975,0.2281 0.5876,0.2388 0.5707,0.2493 0.5560,0.2545 0.5380,0.2568 0.5150,0.2575 0.1250,0.2578 0.1000,0.2579 0.0880,0.2572 0.0800,0.2558 0.0751,0.2526 -0.0462,0.1837 -0.0583,0.1753 -0.0686,0.1627 -0.0795,0.1409 -0.0826,0.1263",
+  "lidars": [
+    {
+      "name": "hesai_qt128",
+      "topic": "/hesai/points",
+      "frameId": "hesai_lidar",
+      "patternCsv": "scan_patterns/hesai_qt128_rings.csv",
+      "hz": 10,
+      "minRange": 0.13,
+      "maxRange": 61.0,
+      "noiseStddev": 0.011,
+      "quantization": 0.004,
+      "dualReturn": true
+    }
+  ]
+}

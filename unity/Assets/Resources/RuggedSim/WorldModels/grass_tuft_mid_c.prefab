@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &568627781835547145
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1524861874319019784}
+  m_Layer: 8
+  m_Name: grass_tuft_mid_c
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1524861874319019784
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 568627781835547145}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7530375000538704957}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &598814638504175639
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7530375000538704957}
+  m_Layer: 8
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7530375000538704957
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 598814638504175639}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8494766822625485409}
+  m_Father: {fileID: 1524861874319019784}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &8896166074811410429
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7530375000538704957}
+    m_Modifications:
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.016009074
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0065941787
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.021409009
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 937583042310529905, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2657805415154984190, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_Name
+      value: grass_tuft_mid_c
+      objectReference: {fileID: 0}
+    - target: {fileID: 2657805415154984190, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 3150474306388093854, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+--- !u!4 &8494766822625485409 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8172064638438062692, guid: d6b588bc55e8575149b040604e7650ff, type: 3}
+  m_PrefabInstance: {fileID: 8896166074811410429}
+  m_PrefabAsset: {fileID: 0}
